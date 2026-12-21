@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+:root {
+  --bg-obsidian: #07070c;
+  --surface-glass: rgba(255, 255, 255, 0.035);
+  --surface-glass-hover: rgba(255, 255, 255, 0.065);
+  --border-glass: rgba(255, 255, 255, 0.09);
+  --border-glass-hover: rgba(255, 255, 255, 0.18);
+  --aurora-coral: rgba(232, 121, 107, 0.36);
+  --aurora-magenta: rgba(192, 68, 126, 0.28);
+  --aurora-teal: rgba(20, 184, 166, 0.24);
+}
+
+body {
+  background-color: var(--bg-obsidian);
+  color: #f4f4f6;
+  overflow-x: hidden;
+}
+
+/* Aurora ambient glow layers inspired by deep obsidian + coral/teal mesh */
+.aurora-hero {
+  background:
+    radial-gradient(ellipse 65% 55% at 20% 0%, var(--aurora-coral), transparent 65%),
+    radial-gradient(ellipse 55% 50% at 50% -5%, var(--aurora-magenta), transparent 70%),
+    radial-gradient(ellipse 60% 55% at 88% 8%, var(--aurora-teal), transparent 65%);
+}
+
+.aurora-section {
+  background:
+    radial-gradient(ellipse 60% 60% at 15% 85%, var(--aurora-teal), transparent 65%),
+    radial-gradient(ellipse 55% 55% at 82% 80%, var(--aurora-coral), transparent 68%),
+    radial-gradient(ellipse 50% 50% at 50% 90%, var(--aurora-magenta), transparent 70%);
+}
+
+.glass-card {
+  background: var(--surface-glass);
+  border: 1px solid var(--border-glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  transition: transform 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
+}
+
+.glass-card:hover {
+  background: var(--surface-glass-hover);
+  border-color: var(--border-glass-hover);
+}
