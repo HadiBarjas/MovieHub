@@ -62,6 +62,8 @@ export function MovieCard({ movie, compact = false, progress }: MovieCardProps) 
   const [accentRgb, setAccentRgb] = useState<string | null>(null);
   const saved = isSaved(movie.id);
   const year = movie.release_date ? movie.release_date.slice(0, 4) : "TBA";
+  const detailHref =
+    movie.media_type === "tv" ? `/movie/${movie.id}?type=tv` : `/movie/${movie.id}`;
   const imagePath = compact ? movie.backdrop_path ?? movie.poster_path : movie.poster_path;
   const posterUrl = imagePath
     ? imagePath.startsWith("http")
@@ -72,7 +74,7 @@ export function MovieCard({ movie, compact = false, progress }: MovieCardProps) 
   if (compact) {
     return (
       <article className="group relative h-full overflow-hidden rounded-2xl bg-zinc-900 shadow-lg shadow-black/40">
-        <Link href={`/movie/${movie.id}`} className="relative block h-full w-full">
+        <Link href={detailHref} className="relative block h-full w-full">
           {posterUrl ? (
             <Image
               src={posterUrl}
@@ -111,7 +113,7 @@ export function MovieCard({ movie, compact = false, progress }: MovieCardProps) 
       style={cardStyle}
       className="glass-card movie-card-dynamic group relative flex flex-col overflow-hidden rounded-2xl transition duration-200"
     >
-      <Link href={`/movie/${movie.id}`} className="relative aspect-[2/3] w-full overflow-hidden bg-zinc-900">
+      <Link href={detailHref} className="relative aspect-[2/3] w-full overflow-hidden bg-zinc-900">
         {posterUrl ? (
           <Image
             src={posterUrl}
@@ -149,7 +151,7 @@ export function MovieCard({ movie, compact = false, progress }: MovieCardProps) 
         {saved ? "✓" : "+"}
       </button>
 
-      <Link href={`/movie/${movie.id}`} className="flex flex-1 flex-col justify-between p-4">
+      <Link href={detailHref} className="flex flex-1 flex-col justify-between p-4">
         <div className="space-y-1">
           <h3 className="movie-card-title line-clamp-1 text-base font-semibold text-white transition">
             {movie.title}

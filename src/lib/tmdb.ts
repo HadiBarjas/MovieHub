@@ -308,18 +308,51 @@ export async function searchMovies(query: string): Promise<{
   }
 
   try {
-    const data = await fetchTmdb<{ results: Movie[] }>("/search/movie", {
+    interface TmdbMultiItem {
+      id: number;
+      media_type?: string;
+      title?: string;
+      name?: string;
+      overview?: string;
+      poster_path?: string | null;
+      backdrop_path?: string | null;
+      release_date?: string;
+      first_air_date?: string;
+      vote_average?: number;
+      genre_ids?: number[];
+    }
+
+    const data = await fetchTmdb<{ results: TmdbMultiItem[] }>("/search/multi", {
       query: trimmed,
       include_adult: "false",
     });
-    return { movies: data.results.slice(0, 16), isDemo: false };
+
+    const mapped: Movie[] = data.results
+      .filter((item) => item.media_type === "movie" || item.media_type === "tv")
+      .slice(0, 16)
+      .map((item) => ({
+        id: item.id,
+        title: item.title ?? item.name ?? "Untitled",
+        overview: item.overview ?? "",
+        poster_path: item.poster_path ?? null,
+        backdrop_path: item.backdrop_path ?? null,
+        release_date: item.release_date ?? item.first_air_date ?? "",
+        vote_average: item.vote_average ?? 0,
+        genre_ids: item.genre_ids,
+        media_type: item.media_type === "tv" ? "tv" : "movie",
+      }));
+
+    return { movies: mapped, isDemo: false };
   } catch {
     return { movies: [], isDemo: true };
   }
 }
 
-/** Fetches full movie details, top cast, and similar titles from TMDB. */
-export async function getMovieDetails(id: number): Promise<MovieDetail | null> {
+/** Fetches full movie or TV show details and top cast from TMDB. */
+export async function getMovieDetails(
+  id: number,
+  mediaType: "movie" | "tv" = "movie",
+): Promise<MovieDetail | null> {
   if (!hasTmdbKey()) {
     const demoMatch = DEMO_MOVIES.find((m) => m.id === id);
     if (demoMatch) {
@@ -336,18 +369,33 @@ export async function getMovieDetails(id: number): Promise<MovieDetail | null> {
   }
 
   try {
+    const endpoint = mediaType === "tv" ? `/tv/${id}` : `/movie/${id}`;
     const data = await fetchTmdb<
-      Movie & {
-        runtime: number | null;
-        tagline: string;
-        genres: Genre[];
+      Partial<Movie> & {
+        id: number;
+        name?: string;
+        first_air_date?: string;
+        runtime?: number | null;
+        episode_run_time?: number[];
+        tagline?: string;
+        genres?: Genre[];
         credits?: { cast: CastMember[] };
         similar?: { results: Movie[] };
       }
-    >(`/movie/${id}`, { append_to_response: "credits,similar" });
+    >(endpoint, { append_to_response: "credits,similar" });
 
     return {
-      ...data,
+      id: data.id,
+      title: data.title ?? data.name ?? "Untitled",
+      overview: data.overview ?? "",
+      poster_path: data.poster_path ?? null,
+      backdrop_path: data.backdrop_path ?? null,
+      release_date: data.release_date ?? data.first_air_date ?? "",
+      vote_average: data.vote_average ?? 0,
+      media_type: mediaType,
+      runtime: data.runtime ?? data.episode_run_time?.[0] ?? null,
+      tagline: data.tagline ?? "",
+      genres: data.genres ?? [],
       cast: data.credits?.cast?.slice(0, 8) ?? [],
       similar: data.similar?.results?.slice(0, 4) ?? [],
     };

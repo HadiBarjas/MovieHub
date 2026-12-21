@@ -7,16 +7,19 @@ import { getMovieDetails } from "@/lib/tmdb";
 
 interface MoviePageProps {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ type?: string }>;
 }
 
-export default async function MovieDetailPage({ params }: MoviePageProps) {
+export default async function MovieDetailPage({ params, searchParams }: MoviePageProps) {
   const { id } = await params;
+  const { type } = await searchParams;
   const movieId = Number(id);
   if (Number.isNaN(movieId)) {
     notFound();
   }
 
-  const movie = await getMovieDetails(movieId);
+  const mediaType = type === "tv" ? "tv" : "movie";
+  const movie = await getMovieDetails(movieId, mediaType);
   if (!movie) {
     notFound();
   }
