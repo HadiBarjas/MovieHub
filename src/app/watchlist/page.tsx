@@ -8,7 +8,7 @@ export default function WatchlistPage() {
   const { watchlist, clearWatchlist } = useWatchlist();
 
   return (
-    <div className="aurora-hero min-h-[calc(100vh-140px)] px-4 py-14 sm:px-6">
+    <div className="min-h-screen bg-[#0f1015] px-8 py-12">
       <div className="mx-auto max-w-6xl space-y-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>

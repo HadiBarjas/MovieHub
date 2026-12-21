@@ -12,6 +12,59 @@ export const POPULAR_GENRES: Genre[] = [
   { id: 12, name: "Adventure" },
 ];
 
+export const HERO_FEATURED: Movie[] = [
+  {
+    id: 169,
+    title: "Breaking Bad",
+    overview:
+      "Walter White, a struggling high school chemistry teacher diagnosed with terminal lung cancer, turns to a life of crime to secure his family's future.",
+    poster_path: "https://static.tvmaze.com/uploads/images/original_untouched/501/1253519.jpg",
+    backdrop_path: "https://static.tvmaze.com/uploads/images/original_untouched/219/547904.jpg",
+    release_date: "2008-01-20",
+    vote_average: 9.2,
+  },
+  {
+    id: 16420,
+    title: "The Odyssey",
+    overview:
+      "An epic journey across uncharted seas, mythical islands, and perilous trials as a hero fights to find his way back home.",
+    poster_path: "https://static.tvmaze.com/uploads/images/original_untouched/404/1010486.jpg",
+    backdrop_path: "https://static.tvmaze.com/uploads/images/original_untouched/54/137276.jpg",
+    release_date: "1992-03-09",
+    vote_average: 8.0,
+  },
+  {
+    id: 41007,
+    title: "Loki",
+    overview:
+      "The mercurial villain Loki resumes his role as the God of Mischief in a new series that takes place after the events of Avengers: Endgame.",
+    poster_path: "https://static.tvmaze.com/uploads/images/original_untouched/478/1195717.jpg",
+    backdrop_path: "https://static.tvmaze.com/uploads/images/original_untouched/317/794815.jpg",
+    release_date: "2021-06-09",
+    vote_average: 8.1,
+  },
+  {
+    id: 541,
+    title: "Prison Break",
+    overview:
+      "Due to a political conspiracy, an innocent man is sent to death row and his only hope is his brother, who makes it his mission to deliberately get himself sent to the same prison.",
+    poster_path: "https://static.tvmaze.com/uploads/images/original_untouched/104/261034.jpg",
+    backdrop_path: "https://static.tvmaze.com/uploads/images/original_untouched/219/547706.jpg",
+    release_date: "2005-08-29",
+    vote_average: 8.2,
+  },
+  {
+    id: 34364,
+    title: "John Wick",
+    overview:
+      "Explore the origin behind the hotel-for-assassins centerpiece of the John Wick universe through the eyes of a young Winston Scott.",
+    poster_path: "https://static.tvmaze.com/uploads/images/original_untouched/474/1185464.jpg",
+    backdrop_path: "https://static.tvmaze.com/uploads/images/original_untouched/395/988397.jpg",
+    release_date: "2023-09-22",
+    vote_average: 7.6,
+  },
+];
+
 const DEMO_MOVIES: Movie[] = [
   {
     id: 157336,
@@ -79,6 +132,28 @@ const DEMO_MOVIES: Movie[] = [
     vote_average: 8.2,
     genre_ids: [28, 878],
   },
+  {
+    id: 872585,
+    title: "Oppenheimer",
+    overview:
+      "The story of J. Robert Oppenheimer's role in the development of the atomic bomb during World War II.",
+    poster_path: "/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg",
+    backdrop_path: "/fm6KqXpk3M2HVveHwCrBSSBaO0V.jpg",
+    release_date: "2023-07-19",
+    vote_average: 8.1,
+    genre_ids: [18, 36],
+  },
+  {
+    id: 569094,
+    title: "Spider-Man: Across the Spider-Verse",
+    overview:
+      "After reuniting with Gwen Stacy, Brooklyn's full-time, friendly neighborhood Spider-Man is catapulted across the Multiverse.",
+    poster_path: "/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg",
+    backdrop_path: "/4HodYYKEIsGOdinkGi2Ucz6X9i0.jpg",
+    release_date: "2023-05-31",
+    vote_average: 8.4,
+    genre_ids: [16, 28, 12],
+  },
 ];
 
 export function hasTmdbKey(): boolean {
@@ -131,7 +206,88 @@ export async function getDiscoverMovies(genreId?: number): Promise<{
   }
 }
 
-/** Searches movies by title via TMDB on the server (or demo fallback). */
+interface TvMazeShow {
+  id: number;
+  name: string;
+  summary?: string | null;
+  image?: {
+    medium?: string;
+    original?: string;
+  } | null;
+  premiered?: string | null;
+  rating?: {
+    average?: number | null;
+  } | null;
+  genres?: string[];
+  runtime?: number | null;
+  _embedded?: {
+    cast?: Array<{
+      person?: { id: number; name: string; image?: { medium?: string } | null };
+      character?: { name: string };
+    }>;
+  };
+}
+
+function stripHtml(html?: string | null): string {
+  if (!html) return "";
+  return html.replace(/<[^>]+>/g, "").trim();
+}
+
+async function searchPublicCatalog(term: string): Promise<Movie[]> {
+  try {
+    const url = new URL("https://api.tvmaze.com/search/shows");
+    url.searchParams.set("q", term);
+
+    const res = await fetch(url.toString(), { next: { revalidate: 300 } });
+    if (!res.ok) return [];
+    const data = (await res.json()) as Array<{ show: TvMazeShow }>;
+    return data.slice(0, 16).map(({ show }) => ({
+      id: show.id,
+      title: show.name,
+      overview: stripHtml(show.summary),
+      poster_path: show.image?.original ?? show.image?.medium ?? null,
+      backdrop_path: show.image?.original ?? null,
+      release_date: show.premiered ?? "",
+      vote_average: show.rating?.average ?? 7.5,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+async function lookupPublicMovie(id: number): Promise<MovieDetail | null> {
+  try {
+    const res = await fetch(`https://api.tvmaze.com/shows/${id}?embed=cast`, {
+      next: { revalidate: 300 },
+    });
+    if (!res.ok) return null;
+    const show = (await res.json()) as TvMazeShow;
+
+    return {
+      id: show.id,
+      title: show.name,
+      overview: stripHtml(show.summary),
+      poster_path: show.image?.original ?? show.image?.medium ?? null,
+      backdrop_path: show.image?.original ?? null,
+      release_date: show.premiered ?? "",
+      vote_average: show.rating?.average ?? 7.5,
+      runtime: show.runtime ?? null,
+      tagline: show.genres?.length ? show.genres.join(" • ") : "",
+      genres: (show.genres ?? []).map((name, idx) => ({ id: idx + 1, name })),
+      cast: (show._embedded?.cast ?? []).slice(0, 8).map((entry) => ({
+        id: entry.person?.id ?? Math.random(),
+        name: entry.person?.name ?? "Unknown",
+        character: entry.character?.name ?? "",
+        profile_path: entry.person?.image?.medium ?? null,
+      })),
+      similar: [],
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Searches movies by title via TMDB on the server (with live public catalog fallback). */
 export async function searchMovies(query: string): Promise<{
   movies: Movie[];
   isDemo: boolean;
@@ -142,6 +298,10 @@ export async function searchMovies(query: string): Promise<{
   }
 
   if (!hasTmdbKey()) {
+    const publicResults = await searchPublicCatalog(trimmed);
+    if (publicResults.length > 0) {
+      return { movies: publicResults, isDemo: true };
+    }
     const lower = trimmed.toLowerCase();
     const filtered = DEMO_MOVIES.filter((m) => m.title.toLowerCase().includes(lower));
     return { movies: filtered, isDemo: true };
@@ -161,16 +321,18 @@ export async function searchMovies(query: string): Promise<{
 /** Fetches full movie details, top cast, and similar titles from TMDB. */
 export async function getMovieDetails(id: number): Promise<MovieDetail | null> {
   if (!hasTmdbKey()) {
-    const found = DEMO_MOVIES.find((m) => m.id === id) ?? DEMO_MOVIES[0];
-    if (!found) return null;
-    return {
-      ...found,
-      runtime: 148,
-      tagline: "Connect TMDB_API_KEY in .env.local for live data from thousands of films.",
-      genres: POPULAR_GENRES.filter((g) => found.genre_ids?.includes(g.id)),
-      cast: [],
-      similar: DEMO_MOVIES.filter((m) => m.id !== found.id).slice(0, 4),
-    };
+    const demoMatch = DEMO_MOVIES.find((m) => m.id === id);
+    if (demoMatch) {
+      return {
+        ...demoMatch,
+        runtime: 148,
+        tagline: "",
+        genres: POPULAR_GENRES.filter((g) => demoMatch.genre_ids?.includes(g.id)),
+        cast: [],
+        similar: DEMO_MOVIES.filter((m) => m.id !== demoMatch.id).slice(0, 4),
+      };
+    }
+    return lookupPublicMovie(id);
   }
 
   try {

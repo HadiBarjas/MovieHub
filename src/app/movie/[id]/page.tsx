@@ -1,7 +1,7 @@
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { MovieCard } from "@/components/MovieCard";
+import { BackButton } from "@/components/BackButton";
+import { RecentTracker } from "@/components/RecentTracker";
 import { WatchlistButton } from "@/components/WatchlistButton";
 import { getMovieDetails } from "@/lib/tmdb";
 
@@ -22,37 +22,37 @@ export default async function MovieDetailPage({ params }: MoviePageProps) {
   }
 
   const backdropUrl = movie.backdrop_path
-    ? `https://image.tmdb.org/t/p/original${movie.backdrop_path}`
+    ? movie.backdrop_path.startsWith("http")
+      ? movie.backdrop_path
+      : `https://image.tmdb.org/t/p/original${movie.backdrop_path}`
     : null;
   const posterUrl = movie.poster_path
-    ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
+    ? movie.poster_path.startsWith("http")
+      ? movie.poster_path
+      : `https://image.tmdb.org/t/p/w500${movie.poster_path}`
     : null;
 
   return (
-    <div className="relative">
+    <div className="min-h-screen bg-[#0f1015]">
+      <RecentTracker movie={movie} />
       {/* Backdrop Hero */}
-      <section className="aurora-hero relative overflow-hidden border-b border-white/10">
+      <section className="relative overflow-hidden">
         {backdropUrl && (
           <Image
             src={backdropUrl}
             alt={movie.title}
             fill
             priority
-            className="object-cover opacity-20 blur-[2px]"
+            className="object-cover object-[50%_20%] opacity-30"
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#07070c] via-[#07070c]/80 to-[#07070c]/40" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0f1015] via-[#0f1015]/75 to-[#0f1015]/40" />
 
-        <div className="relative mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-          <Link
-            href="/"
-            className="mb-8 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs text-zinc-300 backdrop-blur transition hover:border-white/30 hover:text-white"
-          >
-            ← Back to Discover
-          </Link>
+        <div className="relative mx-auto max-w-6xl px-8 pt-8 pb-12">
+          <BackButton />
 
-          <div className="grid gap-8 md:grid-cols-[260px_1fr] md:items-start">
-            <div className="glass-card relative aspect-[2/3] w-56 overflow-hidden rounded-2xl md:w-full">
+          <div className="grid gap-8 md:grid-cols-[240px_1fr] md:items-start">
+            <div className="relative aspect-[2/3] w-52 overflow-hidden rounded-2xl border border-white/10 bg-zinc-900 shadow-2xl md:w-full">
               {posterUrl ? (
                 <Image
                   src={posterUrl}
@@ -68,7 +68,7 @@ export default async function MovieDetailPage({ params }: MoviePageProps) {
               )}
             </div>
 
-            <div className="space-y-6">
+            <div className="space-y-5">
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-300">
                   <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 font-semibold text-amber-300">
@@ -77,15 +77,14 @@ export default async function MovieDetailPage({ params }: MoviePageProps) {
                   {movie.release_date && (
                     <span>{movie.release_date.slice(0, 4)}</span>
                   )}
-                  {movie.runtime && <span>{movie.runtime} min</span>}
                 </div>
 
-                <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
+                <h1 className="text-3xl font-light tracking-tight text-white sm:text-5xl">
                   {movie.title}
                 </h1>
 
                 {movie.tagline && (
-                  <p className="text-sm italic text-rose-200/80">{movie.tagline}</p>
+                  <p className="text-xs italic text-zinc-400">{movie.tagline}</p>
                 )}
               </div>
 
@@ -94,7 +93,7 @@ export default async function MovieDetailPage({ params }: MoviePageProps) {
                   {movie.genres.map((genre) => (
                     <span
                       key={genre.id}
-                      className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs text-zinc-300"
+                      className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-zinc-300"
                     >
                       {genre.name}
                     </span>
@@ -102,11 +101,11 @@ export default async function MovieDetailPage({ params }: MoviePageProps) {
                 </div>
               )}
 
-              <p className="max-w-2xl text-sm leading-relaxed text-zinc-300 sm:text-base">
+              <p className="max-w-2xl text-xs leading-relaxed text-zinc-300/85 sm:text-sm">
                 {movie.overview || "No overview available."}
               </p>
 
-              <div>
+              <div className="pt-1">
                 <WatchlistButton movie={movie} />
               </div>
             </div>
@@ -114,14 +113,17 @@ export default async function MovieDetailPage({ params }: MoviePageProps) {
         </div>
       </section>
 
-      {/* Cast & Similar Movies */}
-      <section className="aurora-section mx-auto max-w-6xl space-y-14 px-4 py-14 sm:px-6">
+      {/* Actors */}
+      <section className="mx-auto max-w-6xl space-y-12 px-8 pt-4 pb-16">
         {movie.cast.length > 0 && (
-          <div className="space-y-5">
-            <h2 className="text-xl font-bold text-white">Top Cast</h2>
+          <div className="space-y-4">
+            <h2 className="text-lg font-bold text-white">Actors</h2>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
               {movie.cast.map((person) => (
-                <div key={person.id} className="glass-card rounded-2xl p-4">
+                <div
+                  key={person.id}
+                  className="glass-card cursor-default select-text rounded-2xl p-4"
+                >
                   <p className="truncate text-sm font-semibold text-white">
                     {person.name}
                   </p>
@@ -129,17 +131,6 @@ export default async function MovieDetailPage({ params }: MoviePageProps) {
                     {person.character}
                   </p>
                 </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {movie.similar.length > 0 && (
-          <div className="space-y-5">
-            <h2 className="text-xl font-bold text-white">Similar Movies</h2>
-            <div className="grid grid-cols-2 gap-5 sm:grid-cols-4">
-              {movie.similar.map((item) => (
-                <MovieCard key={item.id} movie={item} />
               ))}
             </div>
           </div>
