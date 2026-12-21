@@ -1,13 +1,15 @@
-# Movie Hub
+# MovieHub
 
 A modern movie discovery web application built with **Next.js**, **TypeScript**, **Tailwind CSS**, and the **TMDB API**.
 
 ## Features
 
-- **Server-Side TMDB Integration:** Fetches trending films, genre discoveries, cast, and similar movies securely via Next.js Server Components and API routes.
-- **Live Movie Search:** Search thousands of movies by title in real time.
-- **Dedicated Movie Pages:** Dynamic `/movie/[id]` routes with backdrop artwork, ratings, runtime, genres, cast, and similar titles.
-- **Personal Watchlist:** Save and manage favorite movies in `localStorage`.
+- **Featured Hero Carousel:** Auto-rotating showcase with smooth slide transitions and quick My List actions.
+- **Live Movie Search:** Real-time search across the TMDB catalog via server-side Next.js API routes, with URL query persistence.
+- **Discover by Genre:** Browse trending films and filter by Action, Sci-Fi, Drama, Thriller, Comedy, and Adventure.
+- **Movie Details & Actors:** Dedicated `/movie/[id]` pages with backdrop artwork, ratings, genres, overview, and cast list.
+- **My List & Recent History:** Save favorite titles and automatically track recently viewed movies in `localStorage`.
+- **Dynamic Poster Glow:** Card hover borders and glow adapt dynamically to each poster's dominant color.
 
 ## Tech Stack
 
