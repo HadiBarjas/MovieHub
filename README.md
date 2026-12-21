@@ -1,3 +1,5 @@
+**Live Demo:** [moviehub-cjq5.netlify.app](https://moviehub-cjq5.netlify.app)
+
 # MovieHub
 
 A modern movie discovery web application built with **Next.js**, **TypeScript**, **Tailwind CSS**, and the **TMDB API**.
