@@ -382,25 +382,25 @@ export function Sidebar() {
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 flex items-stretch"
         >
-          <div className="flex-1 rounded-tl-2xl border-t border-white/[0.08] bg-[#0b0c10]/95 backdrop-blur-md" />
+          <div className="flex-1 rounded-tl-[28px] border-t border-white/[0.08] bg-[#0b0c10]/95 backdrop-blur-md" />
           <svg
-            viewBox="0 0 92 64"
+            viewBox="0 0 104 64"
             preserveAspectRatio="none"
-            className="h-full w-[92px] shrink-0"
+            className="h-full w-[104px] shrink-0"
           >
             <path
-              d="M 0 0 C 18 0, 20 30, 46 30 C 72 30, 74 0, 92 0 L 92 64 L 0 64 Z"
+              d="M 0 0 C 22 0, 24 34, 52 34 C 80 34, 82 0, 104 0 L 104 64 L 0 64 Z"
               fill="#0b0c10"
               fillOpacity="0.95"
             />
             <path
-              d="M 0 0.5 C 18 0.5, 20 30.5, 46 30.5 C 72 30.5, 74 0.5, 92 0.5"
+              d="M 0 0.5 C 22 0.5, 24 34.5, 52 34.5 C 80 34.5, 82 0.5, 104 0.5"
               fill="none"
               stroke="rgba(255, 255, 255, 0.08)"
               strokeWidth="1"
             />
           </svg>
-          <div className="flex-1 rounded-tr-2xl border-t border-white/[0.08] bg-[#0b0c10]/95 backdrop-blur-md" />
+          <div className="flex-1 rounded-tr-[28px] border-t border-white/[0.08] bg-[#0b0c10]/95 backdrop-blur-md" />
         </div>
 
         {/* Sliding Top Glow Bar Indicator */}
@@ -487,7 +487,6 @@ export function Sidebar() {
               fill="#1e1b4b"
             />
           </svg>
-          <span className="absolute right-0.5 bottom-0.5 h-2.5 w-2.5 rounded-full border border-[#0b0c10] bg-emerald-400" />
         </button>
 
         <Link
@@ -798,7 +797,6 @@ export function Sidebar() {
                 fill="#1e1b4b"
               />
             </svg>
-            <span className="absolute right-0.5 bottom-0.5 h-2 w-2 rounded-full border border-[#0b0c10] bg-emerald-400" />
           </div>
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-white">Hadi</p>
