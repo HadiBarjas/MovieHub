@@ -22,12 +22,14 @@ export function MovieExplorer({ initialMovies, heroFeatured }: MovieExplorerProp
   const urlQuery = searchParams.get("q") ?? "";
   const { isSaved, toggleWatchlist } = useWatchlist();
   const [movies, setMovies] = useState<Movie[]>(initialMovies);
-  const [query, setQuery] = useState(urlQuery);
+  const [draftQuery, setDraftQuery] = useState(urlQuery);
+  const [submittedQuery, setSubmittedQuery] = useState(urlQuery);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Sync if user clicks Home link in Sidebar (clears ?q=)
+  // Sync if user navigates via URL (e.g., Home link clears ?q=, or mobile search submits ?q=)
   useEffect(() => {
-    setQuery(urlQuery);
+    setDraftQuery(urlQuery);
+    setSubmittedQuery(urlQuery);
   }, [urlQuery]);
   const [heroIndex, setHeroIndex] = useState(0);
   const [prevIndex, setPrevIndex] = useState<number | null>(null);
@@ -42,21 +44,19 @@ export function MovieExplorer({ initialMovies, heroFeatured }: MovieExplorerProp
     setHeroIndex(nextIndex);
   };
 
-  // Auto-rotate the 5 featured hero slides every 5 seconds with seamless overlap
+  // Auto-rotate the 5 featured hero slides every 5 seconds (resets timer on manual click)
   useEffect(() => {
     if (heroMovies.length <= 1) return;
-    const interval = setInterval(() => {
-      setHeroIndex((curr) => {
-        setPrevIndex(curr);
-        return (curr + 1) % heroMovies.length;
-      });
+    const timer = setTimeout(() => {
+      setPrevIndex(heroIndex);
+      setHeroIndex((heroIndex + 1) % heroMovies.length);
     }, 5000);
-    return () => clearInterval(interval);
-  }, [heroMovies.length]);
+    return () => clearTimeout(timer);
+  }, [heroMovies.length, heroIndex]);
 
-  // Live search + keep ?q= in URL so Back button preserves search results
+  // Fetch full results page ONLY when a query is submitted (Enter or "See all results")
   useEffect(() => {
-    const trimmed = query.trim();
+    const trimmed = submittedQuery.trim();
     const targetUrl = trimmed ? `/?q=${encodeURIComponent(trimmed)}` : "/";
     if (window.location.pathname + window.location.search !== targetUrl) {
       window.history.replaceState(null, "", targetUrl);
@@ -67,22 +67,26 @@ export function MovieExplorer({ initialMovies, heroFeatured }: MovieExplorerProp
       return;
     }
 
-    const timer = setTimeout(async () => {
+    let cancelled = false;
+    const loadResults = async () => {
       setIsLoading(true);
       try {
         const params = new URLSearchParams({ q: trimmed });
         const res = await fetch(`/api/movies/search?${params.toString()}`);
-        if (res.ok) {
+        if (res.ok && !cancelled) {
           const data = (await res.json()) as { movies: Movie[] };
           setMovies(data.movies);
         }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
-    }, 300);
+    };
+    loadResults();
 
-    return () => clearTimeout(timer);
-  }, [query, initialMovies]);
+    return () => {
+      cancelled = true;
+    };
+  }, [submittedQuery, initialMovies]);
 
   const getBackdropUrl = (movie?: Movie | null) =>
     movie?.backdrop_path
@@ -94,9 +98,9 @@ export function MovieExplorer({ initialMovies, heroFeatured }: MovieExplorerProp
   const heroBackdrop = getBackdropUrl(activeHero);
   const prevBackdrop = getBackdropUrl(prevHero);
 
-  const continueMovies = movies.slice(0, 8);
+  const continueMovies = movies.slice(0, 4);
 
-  const isSearching = Boolean(query.trim());
+  const isSearching = Boolean(submittedQuery.trim());
 
   return (
     <div
@@ -106,11 +110,18 @@ export function MovieExplorer({ initialMovies, heroFeatured }: MovieExplorerProp
     >
       {/* Upper Section: Full-Bleed Hero when browsing, compact Top Bar when searching */}
       <section
-        className={`relative w-full shrink-0 overflow-hidden ${
-          isSearching ? "border-b border-white/10 pb-5" : "h-[50vh] min-h-[340px]"
+        className={`relative z-30 w-full shrink-0 ${
+          isSearching ? "border-b border-white/10 pb-5" : "h-[52vh] min-h-[380px] lg:h-auto lg:flex-1"
         }`}
       >
-        {!query.trim() && prevBackdrop && prevHero && prevHero.id !== activeHero?.id && (
+        <div
+          style={{
+            maskImage: "linear-gradient(to bottom, black 68%, transparent 100%)",
+            WebkitMaskImage: "linear-gradient(to bottom, black 68%, transparent 100%)",
+          }}
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+        >
+        {!isSearching && prevBackdrop && prevHero && prevHero.id !== activeHero?.id && (
           <div
             key={`prev-${prevHero.id}`}
             className="absolute inset-0 overflow-hidden opacity-100"
@@ -120,11 +131,11 @@ export function MovieExplorer({ initialMovies, heroFeatured }: MovieExplorerProp
               alt={prevHero.title}
               fill
               sizes="100vw"
-              className="object-cover object-[50%_20%]"
+              className="object-cover object-top"
             />
           </div>
         )}
-        {!query.trim() && heroBackdrop && (
+        {!isSearching && heroBackdrop && (
           <div
             key={`active-${activeHero.id}`}
             className="hero-slide-in absolute inset-0 overflow-hidden"
@@ -135,64 +146,43 @@ export function MovieExplorer({ initialMovies, heroFeatured }: MovieExplorerProp
               fill
               priority
               sizes="100vw"
-              className="object-cover object-[50%_20%]"
+              className="object-cover object-top"
             />
           </div>
         )}
 
         {/* Smooth dark fade at bottom & left into #0f1015 */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0f1015] via-[#0f1015]/45 to-black/35" />
+
         <div className="absolute inset-0 bg-gradient-to-r from-[#0f1015]/90 via-[#0f1015]/30 to-transparent" />
+        </div>
 
-        {/* Overlaid Top Bar */}
-        <div className="relative z-20 flex items-center justify-between gap-4 px-8 pt-6">
-          <div className="w-full max-w-sm">
-            <SearchBar value={query} onChange={setQuery} />
-          </div>
-
-          <div
-            title="Hadi (Signed in)"
-            className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-white/25 bg-gradient-to-br from-[#7c3aed] via-[#a855f7] to-[#3b82f6] shadow-md"
-          >
-            <svg viewBox="0 0 36 36" className="h-9 w-9">
-              <circle cx="18" cy="14" r="6" fill="#fde68a" />
-              <path
-                d="M12 13c0-4 2.5-7 6-7s6 3 6 7c-1-1.8-3-2.5-6-2.5S13 11.2 12 13Z"
-                fill="#1e1b4b"
-              />
-              <circle cx="16" cy="14" r="0.9" fill="#1e1b4b" />
-              <circle cx="20" cy="14" r="0.9" fill="#1e1b4b" />
-              <path
-                d="M16.2 16.5c.8.8 2.8.8 3.6 0"
-                stroke="#b45309"
-                strokeWidth="1.1"
-                strokeLinecap="round"
-                fill="none"
-              />
-              <path
-                d="M7 33c1.5-6.5 5.5-9.5 11-9.5s9.5 3 11 9.5"
-                fill="#1e1b4b"
-              />
-            </svg>
-            <span className="absolute right-0.5 bottom-0.5 h-2 w-2 rounded-full border border-[#0f1015] bg-emerald-400" />
+        {/* Overlaid Top Bar (Desktop only — mobile uses the top Header) */}
+        <div className="relative z-20 hidden items-center justify-between gap-4 px-8 pt-6 md:flex">
+          <div className="min-w-0 flex-1 sm:max-w-sm">
+            <SearchBar
+              value={draftQuery}
+              onChange={setDraftQuery}
+              onSubmit={() => setSubmittedQuery(draftQuery.trim())}
+              onClear={() => setSubmittedQuery("")}
+            />
           </div>
         </div>
 
         {/* Hero Left Content + Play Now + + + Centered Dots */}
-        {activeHero && !query.trim() && (
-          <div className="absolute inset-x-0 bottom-0 z-10 px-8 pb-4">
-            <div className="max-w-sm space-y-2.5 pb-4">
-              <h1 className="text-3xl font-light tracking-tight text-white sm:text-4xl">
+        {activeHero && !isSearching && (
+          <div className="absolute inset-x-0 bottom-0 z-10 px-4 pb-4 sm:px-8">
+            <div className="max-w-sm space-y-2 pb-4 sm:space-y-2.5">
+              <h1 className="line-clamp-2 text-xl font-light tracking-tight text-white sm:text-3xl lg:text-4xl">
                 {activeHero.title}
               </h1>
-              <p className="line-clamp-3 text-xs font-light leading-relaxed text-zinc-300/75">
+              <p className="line-clamp-2 text-xs font-light leading-relaxed text-zinc-300/75 sm:line-clamp-3">
                 {activeHero.overview}
               </p>
 
               <div className="flex items-center gap-4 pt-2.5">
                 <Link
                   href={`/movie/${activeHero.id}`}
-                  className="inline-flex items-center gap-2.5 rounded-2xl bg-[#7c3aed] px-8 py-3 text-xs font-normal text-white shadow-[0_8px_28px_rgba(124,58,237,0.55)] transition hover:bg-[#6d28d9]"
+                  className="inline-flex items-center gap-2.5 rounded-2xl bg-[#7c3aed] px-8 py-3 text-xs font-normal text-white shadow-[0_8px_28px_rgba(var(--accent-rgb),0.55)] transition hover:bg-[#6d28d9]"
                 >
                   <span className="text-[10px]">▶</span>
                   <span>Play Now</span>
@@ -235,13 +225,15 @@ export function MovieExplorer({ initialMovies, heroFeatured }: MovieExplorerProp
 
       {/* Lower Section */}
       <div
-        className={`relative flex min-h-0 flex-1 flex-col px-8 ${
-          isSearching ? "pt-6 pb-10" : "justify-center gap-6 pt-2 pb-5"
+        className={`relative flex min-h-0 flex-col px-4 sm:px-8 ${
+          isSearching
+            ? "flex-1 pt-6 pb-10"
+            : "flex-1 justify-center gap-6 pt-3 pb-6 lg:flex-none lg:pt-2 lg:pb-7"
         }`}
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-[radial-gradient(ellipse_60%_70%_at_50%_100%,rgba(139,92,246,0.16),transparent_70%)]"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-[radial-gradient(ellipse_60%_70%_at_50%_100%,rgba(var(--accent-rgb),0.16),transparent_70%)]"
         />
         {isLoading ? (
           <div className="relative z-10 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
@@ -258,7 +250,7 @@ export function MovieExplorer({ initialMovies, heroFeatured }: MovieExplorerProp
           <section className="relative z-10 flex flex-1 flex-col gap-5">
             <div className="flex items-baseline gap-3">
               <h2 className="text-xl font-bold tracking-tight text-white">
-                Results for &ldquo;{query.trim()}&rdquo;
+                Results for &ldquo;{submittedQuery.trim()}&rdquo;
               </h2>
               <span className="text-sm font-medium text-zinc-400">
                 ({movies.length} found)
@@ -281,11 +273,11 @@ export function MovieExplorer({ initialMovies, heroFeatured }: MovieExplorerProp
             <h2 className="shrink-0 text-base font-bold tracking-tight text-white">
               Continue Watching
             </h2>
-            <div className="flex flex-wrap items-center justify-between gap-y-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
               {continueMovies.map((movie, idx) => (
                 <div
                   key={movie.id}
-                  className="h-32 w-[47%] sm:h-36 lg:w-[21%]"
+                  className="h-32 sm:h-36"
                 >
                   <MovieCard
                     movie={movie}

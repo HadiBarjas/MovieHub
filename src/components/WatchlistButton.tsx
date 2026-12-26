@@ -5,22 +5,25 @@ import type { Movie } from "@/types/movie";
 
 interface WatchlistButtonProps {
   movie: Movie;
+  children?: React.ReactNode;
 }
 
-/** Play Now button + Add to My List (+) toggle matching the Home Hero style. */
-export function WatchlistButton({ movie }: WatchlistButtonProps) {
+/** Play Now button + optional middle slot (Watch Trailer) + Add to My List (+) toggle. */
+export function WatchlistButton({ movie, children }: WatchlistButtonProps) {
   const { isSaved, toggleWatchlist } = useWatchlist();
   const saved = isSaved(movie.id);
 
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex flex-wrap items-center gap-3 sm:gap-4">
       <button
         type="button"
-        className="inline-flex cursor-pointer items-center gap-2.5 rounded-2xl bg-[#7c3aed] px-8 py-3 text-xs font-medium text-white shadow-[0_8px_28px_rgba(124,58,237,0.55)] transition hover:bg-[#6d28d9]"
+        className="inline-flex cursor-pointer items-center gap-2.5 rounded-2xl bg-[#7c3aed] px-7 py-3 text-xs font-medium text-white shadow-[0_8px_28px_rgba(var(--accent-rgb),0.55)] transition hover:bg-[#6d28d9]"
       >
         <span className="text-[10px]">▶</span>
         <span>Play Now</span>
       </button>
+
+      {children}
 
       <button
         type="button"

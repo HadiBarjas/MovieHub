@@ -6,11 +6,36 @@
   --surface-glass-hover: rgba(255, 255, 255, 0.07);
   --border-glass: rgba(255, 255, 255, 0.09);
   --border-glass-hover: rgba(255, 255, 255, 0.22);
+  --accent: #8b5cf6;
+  --accent-deep: #7c3aed;
+  --accent-soft: #c4b5fd;
+  --accent-rgb: 139, 92, 246;
+}
+
+html[data-accent="crimson"] {
+  --accent: #ef4444;
+  --accent-deep: #dc2626;
+  --accent-soft: #fca5a5;
+  --accent-rgb: 239, 68, 68;
+}
+
+html[data-accent="ocean"] {
+  --accent: #38bdf8;
+  --accent-deep: #0284c7;
+  --accent-soft: #bae6fd;
+  --accent-rgb: 56, 189, 248;
+}
+
+html[data-accent="rose"] {
+  --accent: #d5b0b0;
+  --accent-deep: #b48888;
+  --accent-soft: #f3dada;
+  --accent-rgb: 213, 176, 176;
 }
 
 html {
   scrollbar-width: thin;
-  scrollbar-color: #8b5cf6 #0b0c10;
+  scrollbar-color: var(--accent) #0b0c10;
 }
 
 ::-webkit-scrollbar {
@@ -23,18 +48,18 @@ html {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #8b5cf6;
+  background: var(--accent);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #7c3aed;
+  background: var(--accent-deep);
 }
 
 body {
   background-color: var(--bg-obsidian);
   color: #f4f4f6;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* Vivid sweeping top aurora inspired by Profico Academy */
@@ -82,8 +107,8 @@ body {
 }
 
 .glass-card:hover {
-  border-color: rgba(139, 92, 246, 0.55);
-  box-shadow: 0 12px 36px rgba(139, 92, 246, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  border-color: rgba(var(--accent-rgb), 0.55);
+  box-shadow: 0 12px 36px rgba(var(--accent-rgb), 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 .movie-card-dynamic:hover {
@@ -218,4 +243,143 @@ body {
 
 .uiverse-mic-btn:hover .uiverse-mic-icon {
   fill: #ef4444;
+}
+
+@keyframes badgeDrop {
+  0% {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(4px);
+  }
+  70% {
+    transform: translateY(-3px);
+  }
+  85% {
+    transform: translateY(1px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.badge-drop {
+  animation: badgeDrop 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes badgeLift {
+  0% {
+    opacity: 0.4;
+    transform: translateY(10px);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+  75% {
+    transform: translateY(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.badge-lift {
+  animation: badgeLift 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* ==================== DYNAMIC ACCENT THEME OVERRIDES ==================== */
+.text-\[\#8b5cf6\] {
+  color: var(--accent) !important;
+}
+
+.text-\[\#a78bfa\],
+.text-\[\#c4b5fd\] {
+  color: var(--accent-soft) !important;
+}
+
+.bg-\[\#8b5cf6\] {
+  background-color: var(--accent) !important;
+}
+
+.bg-\[\#7c3aed\] {
+  background-color: var(--accent-deep) !important;
+}
+
+.hover\:bg-\[\#6d28d9\]:hover {
+  background-color: var(--accent) !important;
+}
+
+.bg-\[\#8b5cf6\]\/20 {
+  background-color: rgba(var(--accent-rgb), 0.2) !important;
+}
+
+.bg-\[\#8b5cf6\]\/10 {
+  background-color: rgba(var(--accent-rgb), 0.1) !important;
+}
+
+.border-\[\#8b5cf6\] {
+  border-color: var(--accent) !important;
+}
+
+.uiverse-search-bar:focus-within {
+  border-color: var(--accent) !important;
+  box-shadow: 0 4px 15px rgba(var(--accent-rgb), 0.35) !important;
+}
+
+.uiverse-search-bar:focus-within .uiverse-search-icon {
+  fill: var(--accent) !important;
+}
+
+@keyframes popoverReveal {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(10px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+
+.popover-reveal {
+  animation: popoverReveal 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Smooth Dark <-> Light theme transition */
+body,
+aside,
+header,
+nav[aria-label="Mobile Navigation"],
+.glass-card,
+.uiverse-search-bar {
+  transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease;
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-enter {
+  animation: pageEnter 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

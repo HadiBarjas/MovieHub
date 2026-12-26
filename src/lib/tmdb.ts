@@ -1,4 +1,12 @@
-import type { CastMember, Genre, Movie, MovieDetail } from "@/types/movie";
+import type {
+  CastMember,
+  DiscoverCategory,
+  Genre,
+  Movie,
+  MovieCollection,
+  MovieDetail,
+  PersonDetail,
+} from "@/types/movie";
 
 const TMDB_BASE_URL = "https://api.themoviedb.org/3";
 export const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p";
@@ -181,8 +189,12 @@ async function fetchTmdb<T>(path: string, params: Record<string, string> = {}): 
   return res.json() as Promise<T>;
 }
 
-/** Returns trending movies or genre-filtered movies from TMDB (with demo fallback). */
-export async function getDiscoverMovies(genreId?: number): Promise<{
+/** Returns trending movies or filtered movies (genre, year, minRating) from TMDB. */
+export async function getDiscoverMovies(
+  genreId?: number,
+  year?: string,
+  minRating?: number,
+): Promise<{
   movies: Movie[];
   isDemo: boolean;
 }> {
@@ -194,12 +206,22 @@ export async function getDiscoverMovies(genreId?: number): Promise<{
   }
 
   try {
-    const data = genreId
-      ? await fetchTmdb<{ results: Movie[] }>("/discover/movie", {
-          with_genres: String(genreId),
-          sort_by: "popularity.desc",
-        })
-      : await fetchTmdb<{ results: Movie[] }>("/trending/movie/week");
+    const hasFilters = Boolean(genreId || year || minRating);
+    if (hasFilters) {
+      const params: Record<string, string> = {
+        sort_by: "popularity.desc",
+      };
+      if (genreId) params.with_genres = String(genreId);
+      if (year) params.primary_release_year = year;
+      if (minRating && minRating > 0) {
+        params["vote_average.gte"] = String(minRating);
+        params["vote_count.gte"] = "50";
+      }
+      const data = await fetchTmdb<{ results: Movie[] }>("/discover/movie", params);
+      return { movies: data.results.slice(0, 16), isDemo: false };
+    }
+
+    const data = await fetchTmdb<{ results: Movie[] }>("/trending/movie/week");
     return { movies: data.results.slice(0, 16), isDemo: false };
   } catch {
     return { movies: DEMO_MOVIES, isDemo: true };
@@ -314,11 +336,14 @@ export async function searchMovies(query: string): Promise<{
       title?: string;
       name?: string;
       overview?: string;
+      known_for_department?: string;
       poster_path?: string | null;
+      profile_path?: string | null;
       backdrop_path?: string | null;
       release_date?: string;
       first_air_date?: string;
       vote_average?: number;
+      popularity?: number;
       genre_ids?: number[];
     }
 
@@ -327,20 +352,46 @@ export async function searchMovies(query: string): Promise<{
       include_adult: "false",
     });
 
+    const lower = trimmed.toLowerCase();
     const mapped: Movie[] = data.results
-      .filter((item) => item.media_type === "movie" || item.media_type === "tv")
-      .slice(0, 16)
+      .filter(
+        (item) =>
+          item.media_type === "movie" ||
+          item.media_type === "tv" ||
+          item.media_type === "person",
+      )
       .map((item) => ({
         id: item.id,
         title: item.title ?? item.name ?? "Untitled",
-        overview: item.overview ?? "",
-        poster_path: item.poster_path ?? null,
+        overview:
+          item.media_type === "person"
+            ? item.known_for_department ?? "Actor / Crew"
+            : item.overview ?? "",
+        poster_path:
+          item.media_type === "person"
+            ? item.profile_path ?? null
+            : item.poster_path ?? null,
         backdrop_path: item.backdrop_path ?? null,
         release_date: item.release_date ?? item.first_air_date ?? "",
         vote_average: item.vote_average ?? 0,
+        popularity: item.popularity ?? 0,
         genre_ids: item.genre_ids,
-        media_type: item.media_type === "tv" ? "tv" : "movie",
-      }));
+        media_type: (item.media_type === "tv"
+          ? "tv"
+          : item.media_type === "person"
+            ? "person"
+            : "movie") as "movie" | "tv" | "person",
+      }))
+      .sort((a, b) => {
+        const aTitle = a.title.toLowerCase();
+        const bTitle = b.title.toLowerCase();
+        const aExact = aTitle === lower ? 2 : aTitle.startsWith(lower) ? 1 : 0;
+        const bExact = bTitle === lower ? 2 : bTitle.startsWith(lower) ? 1 : 0;
+        if (aExact !== bExact) return bExact - aExact;
+        return b.popularity - a.popularity;
+      })
+      .slice(0, 16)
+      .map(({ popularity: _p, ...movie }) => movie);
 
     return { movies: mapped, isDemo: false };
   } catch {
@@ -379,10 +430,42 @@ export async function getMovieDetails(
         episode_run_time?: number[];
         tagline?: string;
         genres?: Genre[];
-        credits?: { cast: CastMember[] };
+        credits?: {
+          cast: CastMember[];
+          crew?: { job?: string; name?: string }[];
+        };
+        belongs_to_collection?: { id: number; name: string } | null;
         similar?: { results: Movie[] };
+        videos?: { results: { key: string; site: string; type: string }[] };
       }
-    >(endpoint, { append_to_response: "credits,similar" });
+    >(endpoint, { append_to_response: "credits,similar,videos" });
+
+    const vids = data.videos?.results ?? [];
+    const trailer =
+      vids.find((v) => v.site === "YouTube" && v.type === "Trailer") ??
+      vids.find((v) => v.site === "YouTube" && v.type === "Teaser") ??
+      vids.find((v) => v.site === "YouTube");
+
+    const director =
+      data.credits?.crew?.find((c) => c.job === "Director")?.name ?? null;
+
+    let collection: MovieCollection | null = null;
+    if (data.belongs_to_collection?.id && mediaType === "movie") {
+      try {
+        const colData = await fetchTmdb<{
+          id: number;
+          name: string;
+          parts: Movie[];
+        }>(`/collection/${data.belongs_to_collection.id}`);
+        collection = {
+          id: colData.id,
+          name: colData.name,
+          parts: colData.parts.filter((p) => p.id !== data.id).slice(0, 4),
+        };
+      } catch {
+        collection = null;
+      }
+    }
 
     return {
       id: data.id,
@@ -395,11 +478,98 @@ export async function getMovieDetails(
       media_type: mediaType,
       runtime: data.runtime ?? data.episode_run_time?.[0] ?? null,
       tagline: data.tagline ?? "",
+      director,
       genres: data.genres ?? [],
       cast: data.credits?.cast?.slice(0, 8) ?? [],
       similar: data.similar?.results?.slice(0, 4) ?? [],
+      collection,
+      trailerKey: trailer?.key ?? null,
     };
   } catch {
     return null;
+  }
+}
+
+/** Fetches full actor/person bio and their known movies/shows from TMDB. */
+export async function getPersonDetails(id: number): Promise<PersonDetail | null> {
+  if (!hasTmdbKey()) return null;
+
+  try {
+    const data = await fetchTmdb<{
+      id: number;
+      name: string;
+      biography?: string;
+      birthday?: string | null;
+      place_of_birth?: string | null;
+      profile_path?: string | null;
+      known_for_department?: string;
+      combined_credits?: {
+        cast?: (Movie & { popularity?: number })[];
+      };
+    }>(`/person/${id}`, { append_to_response: "combined_credits" });
+
+    const seen = new Set<number>();
+    const credits: Movie[] = (data.combined_credits?.cast ?? [])
+      .filter((item) => {
+        if (seen.has(item.id)) return false;
+        seen.add(item.id);
+        return Boolean(item.poster_path);
+      })
+      .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))
+      .slice(0, 12)
+      .map((item) => ({
+        id: item.id,
+        title: item.title ?? (item as unknown as { name?: string }).name ?? "Untitled",
+        overview: item.overview ?? "",
+        poster_path: item.poster_path ?? null,
+        backdrop_path: item.backdrop_path ?? null,
+        release_date:
+          item.release_date ??
+          (item as unknown as { first_air_date?: string }).first_air_date ??
+          "",
+        vote_average: item.vote_average ?? 0,
+        media_type: item.media_type === "tv" ? "tv" : "movie",
+      }));
+
+    return {
+      id: data.id,
+      name: data.name,
+      biography: data.biography ?? "",
+      birthday: data.birthday ?? null,
+      place_of_birth: data.place_of_birth ?? null,
+      profile_path: data.profile_path ?? null,
+      known_for_department: data.known_for_department ?? "Acting",
+      credits,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Fetches curated TMDB lists (Trending, Top Rated, Now Playing, Upcoming). */
+export async function getMoviesByCategory(
+  category: DiscoverCategory,
+): Promise<{ movies: Movie[]; isDemo: boolean }> {
+  if (category === "trending") {
+    return getDiscoverMovies();
+  }
+
+  if (!hasTmdbKey()) {
+    return { movies: DEMO_MOVIES, isDemo: true };
+  }
+
+  const endpointMap: Record<Exclude<DiscoverCategory, "trending">, string> = {
+    top_rated: "/movie/top_rated",
+    now_playing: "/movie/now_playing",
+    upcoming: "/movie/upcoming",
+  };
+
+  try {
+    const data = await fetchTmdb<{ results: Movie[] }>(endpointMap[category], {
+      page: "1",
+    });
+    return { movies: data.results.slice(0, 16), isDemo: false };
+  } catch {
+    return { movies: DEMO_MOVIES, isDemo: true };
   }
 }

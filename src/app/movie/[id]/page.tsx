@@ -1,7 +1,10 @@
 import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BackButton } from "@/components/BackButton";
+import { MovieCard } from "@/components/MovieCard";
 import { RecentTracker } from "@/components/RecentTracker";
+import { TrailerButton } from "@/components/TrailerButton";
 import { WatchlistButton } from "@/components/WatchlistButton";
 import { getMovieDetails } from "@/lib/tmdb";
 
@@ -46,22 +49,26 @@ export default async function MovieDetailPage({ params, searchParams }: MoviePag
             alt={movie.title}
             fill
             priority
+            loading="eager"
+            sizes="100vw"
             className="object-cover object-[50%_20%] opacity-30"
           />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-[#0f1015] via-[#0f1015]/75 to-[#0f1015]/40" />
 
-        <div className="relative mx-auto max-w-6xl px-8 pt-8 pb-12">
+        <div className="relative mx-auto max-w-6xl px-4 pt-6 pb-10 sm:px-8 sm:pt-8 sm:pb-12">
           <BackButton />
 
-          <div className="grid gap-8 md:grid-cols-[240px_1fr] md:items-start">
-            <div className="relative aspect-[2/3] w-52 overflow-hidden rounded-2xl border border-white/10 bg-zinc-900 shadow-2xl md:w-full">
+          <div className="grid gap-6 md:grid-cols-[240px_1fr] md:items-start md:gap-8">
+            <div className="relative mx-auto aspect-[2/3] w-44 overflow-hidden rounded-2xl border border-white/10 bg-zinc-900 shadow-2xl sm:w-52 md:mx-0 md:w-full">
               {posterUrl ? (
                 <Image
                   src={posterUrl}
                   alt={movie.title}
                   fill
                   priority
+                  loading="eager"
+                  sizes="(max-width: 768px) 176px, 240px"
                   className="object-cover"
                 />
               ) : (
@@ -79,6 +86,12 @@ export default async function MovieDetailPage({ params, searchParams }: MoviePag
                   </span>
                   {movie.release_date && (
                     <span>{movie.release_date.slice(0, 4)}</span>
+                  )}
+                  {movie.runtime && (
+                    <span>• {movie.runtime} min</span>
+                  )}
+                  {movie.director && (
+                    <span>• Directed by <strong className="font-semibold text-white">{movie.director}</strong></span>
                   )}
                 </div>
 
@@ -109,31 +122,78 @@ export default async function MovieDetailPage({ params, searchParams }: MoviePag
               </p>
 
               <div className="pt-1">
-                <WatchlistButton movie={movie} />
+                <WatchlistButton movie={movie}>
+                  <TrailerButton trailerKey={movie.trailerKey} title={movie.title} />
+                </WatchlistButton>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Actors */}
-      <section className="mx-auto max-w-6xl space-y-12 px-8 pt-4 pb-16">
+      {/* Actors & Similar Movies */}
+      <section className="mx-auto max-w-6xl space-y-12 px-4 pt-4 pb-16 sm:px-8">
         {movie.cast.length > 0 && (
           <div className="space-y-4">
             <h2 className="text-lg font-bold text-white">Actors</h2>
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              {movie.cast.map((person) => (
-                <div
-                  key={person.id}
-                  className="glass-card cursor-default select-text rounded-2xl p-4"
-                >
-                  <p className="truncate text-sm font-semibold text-white">
-                    {person.name}
-                  </p>
-                  <p className="mt-1 truncate text-xs text-zinc-400">
-                    {person.character}
-                  </p>
-                </div>
+            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4 sm:gap-4">
+              {movie.cast.map((person) => {
+                const avatar = person.profile_path
+                  ? `https://image.tmdb.org/t/p/w185${person.profile_path}`
+                  : null;
+                return (
+                  <Link
+                    key={person.id}
+                    href={`/person/${person.id}`}
+                    className="glass-card flex items-center gap-3 rounded-2xl p-3 transition hover:border-[#8b5cf6]/50 sm:p-4"
+                  >
+                    <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full bg-zinc-800">
+                      {avatar ? (
+                        <Image
+                          src={avatar}
+                          alt={person.name}
+                          fill
+                          sizes="44px"
+                          className="object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-zinc-500">
+                          {person.name.slice(0, 1)}
+                        </div>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-semibold text-white sm:text-sm">
+                        {person.name}
+                      </p>
+                      <p className="mt-0.5 truncate text-[11px] text-zinc-400">
+                        {person.character}
+                      </p>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {movie.collection && movie.collection.parts.length > 0 && (
+          <div className="space-y-4">
+            <h2 className="text-lg font-bold text-white">{movie.collection.name}</h2>
+            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4 sm:gap-5">
+              {movie.collection.parts.map((part) => (
+                <MovieCard key={part.id} movie={part} />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {movie.similar.length > 0 && (
+          <div className="space-y-4">
+            <h2 className="text-lg font-bold text-white">Similar Movies</h2>
+            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4 sm:gap-5">
+              {movie.similar.map((item) => (
+                <MovieCard key={item.id} movie={item} />
               ))}
             </div>
           </div>
