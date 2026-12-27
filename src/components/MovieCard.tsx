@@ -113,7 +113,7 @@ export function MovieCard({ movie, compact = false, progress }: MovieCardProps) 
       style={cardStyle}
       className="glass-card movie-card-dynamic group relative flex flex-col overflow-hidden rounded-2xl transition duration-200"
     >
-      <Link href={detailHref} className="relative aspect-[2/3] w-full overflow-hidden bg-zinc-900">
+      <Link href={detailHref} className="relative aspect-[2/3] w-full shrink-0 overflow-hidden bg-zinc-900">
         {posterUrl ? (
           <Image
             src={posterUrl}

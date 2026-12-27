@@ -118,27 +118,33 @@ export function Sidebar() {
     <div className={`flex flex-col py-0.5 ${compact ? "pl-10 pr-4" : "pl-12 pr-6"}`}>
       {(
         [
-          { id: "dark", label: "Dark", dot: "#8b5cf6" },
-          { id: "light", label: "Light", dot: "#DEDEE7" },
+          { id: "dark", label: "Dark" },
+          { id: "light", label: "Light" },
         ] as const
-      ).map((item) => (
-        <button
-          key={item.id}
-          type="button"
-          onClick={() => selectThemeMode(item.id)}
-          className={`flex cursor-pointer items-center gap-2 border-l-2 py-1.5 pl-2.5 text-left ${compact ? "text-[11px]" : "text-xs"} font-medium transition-colors duration-150 ${
-            themeMode === item.id
-              ? "border-[#8b5cf6] text-white"
-              : "border-transparent text-zinc-500 hover:text-zinc-200"
-          }`}
-        >
-          <span
-            className="h-2.5 w-2.5 rounded-full border border-white/20"
-            style={{ backgroundColor: item.dot }}
-          />
-          <span>{item.label}</span>
-        </button>
-      ))}
+      ).map((item) => {
+        const active = themeMode === item.id;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => selectThemeMode(item.id)}
+            className={`flex cursor-pointer items-center gap-2 border-l-2 py-1.5 pl-2.5 text-left ${compact ? "text-[11px]" : "text-xs"} font-medium transition-colors duration-150 ${
+              active
+                ? "border-[#8b5cf6] text-white"
+                : "border-transparent text-zinc-500 hover:text-zinc-200"
+            }`}
+          >
+            <span
+              className={`h-2.5 w-2.5 rounded-full border transition-colors ${
+                active
+                  ? "border-[#8b5cf6] bg-[#8b5cf6]"
+                  : "border-zinc-500 bg-transparent"
+              }`}
+            />
+            <span>{item.label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 
@@ -375,20 +381,29 @@ export function Sidebar() {
                 </div>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={handleAuthAction}
-              className={`flex w-full cursor-pointer items-center gap-2.5 px-4 py-2 text-left text-xs font-medium transition ${
-                user
-                  ? "text-rose-400 hover:bg-rose-500/10 hover:text-rose-300"
-                  : "text-emerald-400 hover:bg-emerald-500/10 hover:text-emerald-300"
-              }`}
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
-              </svg>
-              <span>{user ? "Logout" : "Sign In"}</span>
-            </button>
+            {user ? (
+              <button
+                type="button"
+                onClick={handleAuthAction}
+                className="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2 text-left text-xs font-medium text-rose-400 transition hover:bg-rose-500/10 hover:text-rose-300"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+                </svg>
+                <span>Logout</span>
+              </button>
+            ) : (
+              <Link
+                href="/login"
+                onClick={() => setMobileOpen(false)}
+                className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-xs font-medium text-emerald-400 transition hover:bg-emerald-500/10 hover:text-emerald-300"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
+                  <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />
+                </svg>
+                <span>Sign In</span>
+              </Link>
+            )}
           </div>
         </div>
       )}
@@ -618,32 +633,51 @@ export function Sidebar() {
           </div>
         </div>
 
-        <button
-          type="button"
-          disabled={!ready}
-          onClick={handleAuthAction}
-          className={`flex w-full cursor-pointer items-center gap-3 px-6 py-2 text-sm font-medium transition-all duration-300 ease-out ${
-            ready
-              ? "translate-y-0 opacity-100"
-              : "pointer-events-none -translate-y-1 opacity-0"
-          } ${
-            user
-              ? "text-rose-400 hover:text-rose-300"
-              : "text-emerald-400 hover:text-emerald-300"
-          }`}
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            className="h-4 w-4"
+        {user ? (
+          <button
+            type="button"
+            disabled={!ready}
+            onClick={handleAuthAction}
+            className={`flex w-full cursor-pointer items-center gap-3 px-6 py-2 text-sm font-medium text-rose-400 transition-all duration-300 ease-out hover:text-rose-300 ${
+              ready
+                ? "translate-y-0 opacity-100"
+                : "pointer-events-none -translate-y-1 opacity-0"
+            }`}
           >
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
-          </svg>
-          <span>{user ? "Logout" : "Sign In"}</span>
-        </button>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              className="h-4 w-4"
+            >
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+            </svg>
+            <span>Logout</span>
+          </button>
+        ) : (
+          <Link
+            href="/login"
+            className={`flex w-full items-center gap-3 px-6 py-2 text-sm font-medium text-emerald-400 transition-all duration-300 ease-out hover:text-emerald-300 ${
+              ready
+                ? "translate-y-0 opacity-100"
+                : "pointer-events-none -translate-y-1 opacity-0"
+            }`}
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              className="h-4 w-4"
+            >
+              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />
+            </svg>
+            <span>Sign In</span>
+          </Link>
+        )}
       </div>
 
       {/* Navigation Sections Wrapper */}
