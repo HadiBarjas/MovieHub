@@ -4,23 +4,33 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { SearchDropdown } from "@/components/SearchDropdown";
+import { useAuth } from "@/context/AuthContext";
 import { useWatchlist } from "@/context/WatchlistContext";
 
 type NavKey = "home" | "discover" | "mylist" | "recent" | "settings";
-type AccentKey = "purple" | "crimson" | "ocean" | "rose";
-
-const ACCENT_OPTIONS: { id: AccentKey; label: string; color: string }[] = [
-  { id: "purple", label: "Purple", color: "#8b5cf6" },
-  { id: "crimson", label: "Crimson", color: "#ef4444" },
-  { id: "ocean", label: "Ocean", color: "#38bdf8" },
-  { id: "rose", label: "Rose", color: "#d5b0b0" },
-];
+type ThemeMode = "dark" | "light";
 
 /** Full-height left sidebar with smooth sliding red active indicator. */
 export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
+  const { user, ready, logout } = useAuth();
   const { watchlist } = useWatchlist();
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+
+  const handleAuthAction = () => {
+    setMobileOpen(false);
+    if (user) {
+      setLogoutConfirmOpen(true);
+      return;
+    }
+    router.push("/login");
+  };
+
+  const confirmLogout = () => {
+    logout();
+    setLogoutConfirmOpen(false);
+  };
   const [activeKey, setActiveKey] = useState<NavKey>(() =>
     pathname === "/watchlist"
       ? "mylist"
@@ -32,11 +42,10 @@ export function Sidebar() {
             ? "settings"
             : "home",
   );
-  const [indicatorTop, setIndicatorTop] = useState<number | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
-  const [accent, setAccent] = useState<AccentKey>("purple");
+  const [themeMode, setThemeMode] = useState<ThemeMode>("dark");
   const [mobileQuery, setMobileQuery] = useState("");
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const mobileSearchRef = useRef<HTMLDivElement>(null);
@@ -61,15 +70,6 @@ export function Sidebar() {
     recent: null,
   });
 
-  const navContainerRef = useRef<HTMLDivElement>(null);
-  const itemRefs = useRef<Record<NavKey, HTMLElement | null>>({
-    home: null,
-    discover: null,
-    mylist: null,
-    recent: null,
-    settings: null,
-  });
-
   useEffect(() => {
     if (!mobileOpen) {
       setSettingsOpen(false);
@@ -85,28 +85,62 @@ export function Sidebar() {
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("moviehub_accent") as AccentKey | null;
-      if (saved && ACCENT_OPTIONS.some((o) => o.id === saved)) {
-        setAccent(saved);
+      const savedTheme = localStorage.getItem("moviehub_theme");
+      if (savedTheme === "light") {
+        setThemeMode("light");
       }
     } catch {
       // Ignore storage errors
     }
   }, []);
 
-  const selectAccent = (next: AccentKey) => {
-    setAccent(next);
-    if (next === "purple") {
-      delete document.documentElement.dataset.accent;
+  const selectThemeMode = (next: ThemeMode) => {
+    const root = document.documentElement;
+    root.classList.add("theme-switching");
+    setThemeMode(next);
+    if (next === "light") {
+      root.dataset.theme = "light";
     } else {
-      document.documentElement.dataset.accent = next;
+      delete root.dataset.theme;
     }
+    void root.offsetHeight;
+    requestAnimationFrame(() => {
+      root.classList.remove("theme-switching");
+    });
     try {
-      localStorage.setItem("moviehub_accent", next);
+      localStorage.setItem("moviehub_theme", next);
     } catch {
       // Ignore storage errors
     }
   };
+
+  const renderAppearanceControls = (compact = false) => (
+    <div className={`flex flex-col py-0.5 ${compact ? "pl-10 pr-4" : "pl-12 pr-6"}`}>
+      {(
+        [
+          { id: "dark", label: "Dark", dot: "#8b5cf6" },
+          { id: "light", label: "Light", dot: "#DEDEE7" },
+        ] as const
+      ).map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          onClick={() => selectThemeMode(item.id)}
+          className={`flex cursor-pointer items-center gap-2 border-l-2 py-1.5 pl-2.5 text-left ${compact ? "text-[11px]" : "text-xs"} font-medium transition-colors duration-150 ${
+            themeMode === item.id
+              ? "border-[#8b5cf6] text-white"
+              : "border-transparent text-zinc-500 hover:text-zinc-200"
+          }`}
+        >
+          <span
+            className="h-2.5 w-2.5 rounded-full border border-white/20"
+            style={{ backgroundColor: item.dot }}
+          />
+          <span>{item.label}</span>
+        </button>
+      ))}
+    </div>
+  );
 
   useEffect(() => {
     setMobileOpen(false);
@@ -124,17 +158,6 @@ export function Sidebar() {
       );
     }
   }, [pathname]);
-
-  useEffect(() => {
-    const el = itemRefs.current[activeKey];
-    const container = navContainerRef.current;
-    if (!el || !container) return;
-
-    const elRect = el.getBoundingClientRect();
-    const containerRect = container.getBoundingClientRect();
-    const centerOffset = elRect.top - containerRect.top + (elRect.height - 20) / 2;
-    setIndicatorTop(centerOffset);
-  }, [activeKey]);
 
   useEffect(() => {
     const tabKey =
@@ -165,8 +188,8 @@ export function Sidebar() {
   }, [activeKey]);
 
   const itemClass = (key: NavKey) =>
-    `flex w-full cursor-pointer items-center gap-3 px-6 py-2.5 text-left text-sm font-medium transition-colors duration-200 ${
-      activeKey === key ? "text-white" : "text-zinc-500 hover:text-zinc-200"
+    `flex w-full cursor-pointer items-center gap-3 px-6 py-2.5 text-left text-sm font-medium transition-colors duration-150 ${
+      activeKey === key ? "nav-item-active text-white" : "text-zinc-500 hover:text-zinc-200"
     }`;
 
   useEffect(() => {
@@ -188,6 +211,8 @@ export function Sidebar() {
     }
     router.push(`/?q=${encodeURIComponent(trimmed)}`);
   };
+
+  if (pathname === "/login") return null;
 
   return (
     <>
@@ -257,6 +282,15 @@ export function Sidebar() {
             onViewAll={() => submitMobileSearch(mobileQuery)}
           />
         </div>
+
+        {ready && !user && (
+          <Link
+            href="/login"
+            className="shrink-0 rounded-full border border-emerald-500/35 bg-emerald-500/15 px-3 py-1.5 text-[11px] font-semibold text-emerald-300 transition hover:bg-emerald-500/25"
+          >
+            Sign In
+          </Link>
+        )}
       </header>
 
       {/* Mobile Profile Popover Menu (Settings & Logout above center avatar) */}
@@ -275,8 +309,12 @@ export function Sidebar() {
             className="popover-reveal w-56 rounded-2xl border border-white/10 bg-[#0b0c10] py-2.5 shadow-2xl"
           >
             <div className="border-b border-white/[0.07] px-4 pb-2 mb-1">
-              <p className="text-xs font-semibold text-white">Hadi</p>
-              <p className="text-[10px] text-zinc-500">Signed in</p>
+              <p className="truncate text-xs font-semibold text-white">
+                {user ? `Welcome, ${user.name}` : "Guest"}
+              </p>
+              {!user && (
+                <p className="truncate text-[10px] text-zinc-500">Not signed in</p>
+              )}
             </div>
             <button
               type="button"
@@ -332,39 +370,24 @@ export function Sidebar() {
                   }`}
                 >
                   <div className="overflow-hidden">
-                    <div className="flex flex-col py-0.5 pl-10 pr-4">
-                      {ACCENT_OPTIONS.map((opt) => (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => selectAccent(opt.id)}
-                          className={`flex cursor-pointer items-center gap-2 border-l-2 py-1 pl-2.5 text-left text-[11px] font-medium transition-colors duration-150 ${
-                            accent === opt.id
-                              ? "border-[#8b5cf6] text-white"
-                              : "border-transparent text-zinc-500 hover:text-zinc-200"
-                          }`}
-                        >
-                          <span
-                            className="h-2 w-2 rounded-full"
-                            style={{ backgroundColor: opt.color }}
-                          />
-                          <span>{opt.label}</span>
-                        </button>
-                      ))}
-                    </div>
+                    {renderAppearanceControls(true)}
                   </div>
                 </div>
               </div>
             </div>
             <button
               type="button"
-              onClick={() => setMobileOpen(false)}
-              className="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2 text-left text-xs font-medium text-rose-400 transition hover:bg-rose-500/10 hover:text-rose-300"
+              onClick={handleAuthAction}
+              className={`flex w-full cursor-pointer items-center gap-2.5 px-4 py-2 text-left text-xs font-medium transition ${
+                user
+                  ? "text-rose-400 hover:bg-rose-500/10 hover:text-rose-300"
+                  : "text-emerald-400 hover:bg-emerald-500/10 hover:text-emerald-300"
+              }`}
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
               </svg>
-              <span>Logout</span>
+              <span>{user ? "Logout" : "Sign In"}</span>
             </button>
           </div>
         </div>
@@ -540,7 +563,7 @@ export function Sidebar() {
       {/* Desktop Sidebar */}
       <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r border-white/[0.06] bg-[#0b0c10] py-7 md:flex">
       {/* Top Brand Logo */}
-      <div className="px-6 pb-8">
+      <div className="px-6 pb-5">
         <Link
           href="/"
           onClick={() => setActiveKey("home")}
@@ -550,18 +573,81 @@ export function Sidebar() {
         </Link>
       </div>
 
-      {/* Navigation Sections Wrapper with Sliding Purple Bar */}
-      <div ref={navContainerRef} className="relative">
-        {indicatorTop !== null && (
-          <span
-            aria-hidden="true"
-            style={{
-              transform: `translateY(${indicatorTop}px)`,
-              transition: "transform 360ms cubic-bezier(0.22, 1, 0.36, 1)",
-            }}
-            className="pointer-events-none absolute top-0 right-0 z-10 h-5 w-1 rounded-l-full bg-[#8b5cf6] shadow-[0_0_12px_rgba(var(--accent-rgb),0.6)]"
-          />
-        )}
+      {/* Top: Profile + Sign In / Logout */}
+      <div className="mb-5 space-y-1.5 border-b border-white/[0.06] pb-4">
+        <div
+          className={`flex items-center px-6 py-1.5 transition-all duration-300 ease-out ${
+            ready ? "justify-start gap-3" : "justify-center gap-0"
+          }`}
+        >
+          <div className="relative z-10 flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/20 bg-gradient-to-br from-[#7c3aed] via-[#a855f7] to-[#3b82f6] shadow-sm transition-transform duration-300 ease-out">
+            <svg viewBox="0 0 36 36" className="h-9 w-9">
+              <circle cx="18" cy="14" r="6" fill="#fde68a" />
+              <path
+                d="M12 13c0-4 2.5-7 6-7s6 3 6 7c-1-1.8-3-2.5-6-2.5S13 11.2 12 13Z"
+                fill="#1e1b4b"
+              />
+              <circle cx="16" cy="14" r="0.9" fill="#1e1b4b" />
+              <circle cx="20" cy="14" r="0.9" fill="#1e1b4b" />
+              <path
+                d="M16.2 16.5c.8.8 2.8.8 3.6 0"
+                stroke="#b45309"
+                strokeWidth="1.1"
+                strokeLinecap="round"
+                fill="none"
+              />
+              <path
+                d="M7 33c1.5-6.5 5.5-9.5 11-9.5s9.5 3 11 9.5"
+                fill="#1e1b4b"
+              />
+            </svg>
+          </div>
+          <div
+            className={`min-w-0 overflow-hidden whitespace-nowrap transition-all duration-300 ease-out ${
+              ready
+                ? "max-w-[140px] translate-x-0 opacity-100"
+                : "max-w-0 -translate-x-5 opacity-0"
+            }`}
+          >
+            <p className="truncate text-sm font-semibold text-white">
+              {user ? `Welcome, ${user.name}` : "Guest"}
+            </p>
+            {!user && (
+              <p className="truncate text-[11px] text-zinc-500">Not signed in</p>
+            )}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          disabled={!ready}
+          onClick={handleAuthAction}
+          className={`flex w-full cursor-pointer items-center gap-3 px-6 py-2 text-sm font-medium transition-all duration-300 ease-out ${
+            ready
+              ? "translate-y-0 opacity-100"
+              : "pointer-events-none -translate-y-1 opacity-0"
+          } ${
+            user
+              ? "text-rose-400 hover:text-rose-300"
+              : "text-emerald-400 hover:text-emerald-300"
+          }`}
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            className="h-4 w-4"
+          >
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+          </svg>
+          <span>{user ? "Logout" : "Sign In"}</span>
+        </button>
+      </div>
+
+      {/* Navigation Sections Wrapper */}
+      <div className="relative">
 
         {/* Section 1: Menu */}
         <div>
@@ -569,9 +655,6 @@ export function Sidebar() {
           <nav className="space-y-0.5">
             <Link
               href="/"
-              ref={(el) => {
-                itemRefs.current.home = el;
-              }}
               onClick={() => setActiveKey("home")}
               className={itemClass("home")}
             >
@@ -590,9 +673,6 @@ export function Sidebar() {
 
             <Link
               href="/discover"
-              ref={(el) => {
-                itemRefs.current.discover = el;
-              }}
               onClick={() => setActiveKey("discover")}
               className={itemClass("discover")}
             >
@@ -621,9 +701,6 @@ export function Sidebar() {
           <nav className="space-y-0.5">
             <Link
               href="/watchlist"
-              ref={(el) => {
-                itemRefs.current.mylist = el;
-              }}
               onClick={() => setActiveKey("mylist")}
               className={itemClass("mylist")}
             >
@@ -650,9 +727,6 @@ export function Sidebar() {
 
             <Link
               href="/recent"
-              ref={(el) => {
-                itemRefs.current.recent = el;
-              }}
               onClick={() => setActiveKey("recent")}
               className={itemClass("recent")}
             >
@@ -680,14 +754,12 @@ export function Sidebar() {
           <nav className="space-y-0.5">
             <button
               type="button"
-              ref={(el) => {
-                itemRefs.current.settings = el;
-              }}
               onClick={() => {
-                setActiveKey("settings");
                 setSettingsOpen((prev) => !prev);
               }}
-              className={`${itemClass("settings")} justify-between`}
+              className={`flex w-full cursor-pointer items-center justify-between gap-3 px-6 py-2.5 text-sm font-medium transition-colors duration-200 ${
+                settingsOpen ? "text-white" : "text-zinc-500 hover:text-zinc-200"
+              }`}
             >
               <span className="flex items-center gap-3">
                 <svg
@@ -696,7 +768,7 @@ export function Sidebar() {
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="1.8"
-                  className={`h-4 w-4 transition-colors ${activeKey === "settings" ? "text-[#8b5cf6]" : ""}`}
+                  className={`h-4 w-4 transition-colors ${settingsOpen ? "text-[#8b5cf6]" : ""}`}
                 >
                   <circle cx="12" cy="12" r="3" />
                   <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
@@ -745,26 +817,7 @@ export function Sidebar() {
                   }`}
                 >
                   <div className="overflow-hidden">
-                    <div className="flex flex-col py-0.5 pl-12 pr-6">
-                      {ACCENT_OPTIONS.map((opt) => (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => selectAccent(opt.id)}
-                          className={`flex cursor-pointer items-center gap-2 border-l-2 py-1 pl-2.5 text-left text-xs font-medium transition-colors duration-150 ${
-                            accent === opt.id
-                              ? "border-[#8b5cf6] text-white"
-                              : "border-transparent text-zinc-500 hover:text-zinc-200"
-                          }`}
-                        >
-                          <span
-                            className="h-2 w-2 rounded-full"
-                            style={{ backgroundColor: opt.color }}
-                          />
-                          <span>{opt.label}</span>
-                        </button>
-                      ))}
-                    </div>
+                    {renderAppearanceControls(false)}
                   </div>
                 </div>
               </div>
@@ -772,56 +825,49 @@ export function Sidebar() {
           </nav>
         </div>
       </div>
-
-      {/* Bottom: Profile + Log out */}
-      <div className="mt-auto space-y-2 border-t border-white/[0.06] pt-4">
-        <div className="flex items-center gap-3 px-6 py-1.5">
-          <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/20 bg-gradient-to-br from-[#7c3aed] via-[#a855f7] to-[#3b82f6] shadow-sm">
-            <svg viewBox="0 0 36 36" className="h-9 w-9">
-              <circle cx="18" cy="14" r="6" fill="#fde68a" />
-              <path
-                d="M12 13c0-4 2.5-7 6-7s6 3 6 7c-1-1.8-3-2.5-6-2.5S13 11.2 12 13Z"
-                fill="#1e1b4b"
-              />
-              <circle cx="16" cy="14" r="0.9" fill="#1e1b4b" />
-              <circle cx="20" cy="14" r="0.9" fill="#1e1b4b" />
-              <path
-                d="M16.2 16.5c.8.8 2.8.8 3.6 0"
-                stroke="#b45309"
-                strokeWidth="1.1"
-                strokeLinecap="round"
-                fill="none"
-              />
-              <path
-                d="M7 33c1.5-6.5 5.5-9.5 11-9.5s9.5 3 11 9.5"
-                fill="#1e1b4b"
-              />
-            </svg>
-          </div>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-white">Hadi</p>
-            <p className="truncate text-[11px] text-zinc-500">Signed in</p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          className="flex w-full cursor-pointer items-center gap-3 px-6 py-2.5 text-sm font-medium text-rose-400 transition hover:text-rose-300"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            className="h-4 w-4"
-          >
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
-          </svg>
-          <span>Logout</span>
-        </button>
-      </div>
     </aside>
+
+    <div
+      aria-hidden={!logoutConfirmOpen}
+      onClick={() => setLogoutConfirmOpen(false)}
+      className={`fixed inset-0 z-[10000] flex items-center justify-center bg-black/60 px-4 transition-opacity duration-150 ease-out md:items-start md:justify-start md:bg-black/25 md:pt-[130px] md:pl-[234px] ${
+        logoutConfirmOpen
+          ? "pointer-events-auto opacity-100"
+          : "pointer-events-none opacity-0"
+      }`}
+    >
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="logout-confirm-title"
+        onClick={(e) => e.stopPropagation()}
+        className={`w-full max-w-xs rounded-2xl border border-white/10 bg-[#0b0c10] p-5 shadow-2xl transition-all duration-150 ease-out ${
+          logoutConfirmOpen
+            ? "scale-100 translate-x-0 opacity-100"
+            : "scale-95 opacity-0 md:scale-100 md:-translate-x-3"
+        }`}
+      >
+        <h3 id="logout-confirm-title" className="text-sm font-bold text-white">
+          Log out of MovieHub?
+        </h3>
+        <div className="mt-4 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => setLogoutConfirmOpen(false)}
+            className="cursor-pointer rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs font-semibold text-zinc-300 transition hover:bg-white/[0.08] hover:text-white"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={confirmLogout}
+            className="cursor-pointer rounded-xl bg-rose-500 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-400"
+          >
+            Log Out
+          </button>
+        </div>
+      </div>
+    </div>
     </>
   );
 }

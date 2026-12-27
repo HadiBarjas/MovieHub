@@ -42,7 +42,7 @@ export default async function MovieDetailPage({ params, searchParams }: MoviePag
     <div className="min-h-screen bg-[#0f1015]">
       <RecentTracker movie={movie} />
       {/* Backdrop Hero */}
-      <section className="relative overflow-hidden">
+      <section className="movie-detail-hero relative overflow-hidden bg-[#0f1015]">
         {backdropUrl && (
           <Image
             src={backdropUrl}

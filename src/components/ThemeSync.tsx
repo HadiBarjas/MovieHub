@@ -2,16 +2,16 @@
 
 import { useEffect } from "react";
 
-/** Applies saved accent color ("purple" | "crimson" | "ocean" | "rose") on mount. */
+/** Applies saved theme mode ("dark" | "light") on mount. */
 export function ThemeSync() {
   useEffect(() => {
     try {
-      document.documentElement.classList.remove("light");
-      const saved = localStorage.getItem("moviehub_accent");
-      if (saved && saved !== "purple") {
-        document.documentElement.dataset.accent = saved;
+      delete document.documentElement.dataset.accent;
+      const savedTheme = localStorage.getItem("moviehub_theme");
+      if (savedTheme === "light") {
+        document.documentElement.dataset.theme = "light";
       } else {
-        delete document.documentElement.dataset.accent;
+        delete document.documentElement.dataset.theme;
       }
     } catch {
       // Ignore storage errors

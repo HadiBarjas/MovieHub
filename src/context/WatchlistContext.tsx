@@ -1,6 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/context/AuthContext";
 import type { Movie } from "@/types/movie";
 
 interface WatchlistContextValue {
@@ -19,6 +21,8 @@ const RECENT_STORAGE_KEY = "movie_hub_recent";
 
 /** Shares watchlist and recently-viewed movies persisted in localStorage. */
 export function WatchlistProvider({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const { user } = useAuth();
   const [watchlist, setWatchlist] = useState<Movie[]>([]);
   const [recent, setRecent] = useState<Movie[]>([]);
 
@@ -43,10 +47,14 @@ export function WatchlistProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   };
 
-  const isSaved = (id: number) => watchlist.some((m) => m.id === id);
+  const isSaved = (id: number) => Boolean(user) && watchlist.some((m) => m.id === id);
 
   const toggleWatchlist = (movie: Movie) => {
-    const exists = isSaved(movie.id);
+    if (!user) {
+      router.push("/login");
+      return;
+    }
+    const exists = watchlist.some((m) => m.id === movie.id);
     const next = exists
       ? watchlist.filter((m) => m.id !== movie.id)
       : [movie, ...watchlist];

@@ -88,7 +88,7 @@ export function MovieCard({ movie, compact = false, progress }: MovieCardProps) 
               {movie.title}
             </div>
           )}
-          <div className="absolute inset-0 flex items-end bg-gradient-to-t from-black/85 via-black/20 to-transparent px-3 pb-3 transition duration-200 group-hover:from-black/95 group-hover:via-black/45">
+          <div className="compact-overlay absolute inset-0 flex items-end bg-gradient-to-t from-black/85 via-black/20 to-transparent px-3 pb-3 transition duration-200 group-hover:from-black/95 group-hover:via-black/45">
             <p className="truncate text-xs font-semibold text-white">{movie.title}</p>
           </div>
           {typeof progress === "number" && (
@@ -132,7 +132,7 @@ export function MovieCard({ movie, compact = false, progress }: MovieCardProps) 
           </div>
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-[#07070c] via-transparent to-transparent opacity-80" />
-        <span className="absolute top-3 left-3 rounded-full border border-white/15 bg-black/60 px-2.5 py-0.5 text-xs font-medium text-amber-300 backdrop-blur-md">
+        <span className="absolute top-3 left-3 rounded-full border border-white/15 bg-black/75 px-2.5 py-0.5 text-xs font-medium text-amber-300">
           ★ {movie.vote_average.toFixed(1)}
         </span>
       </Link>
@@ -142,10 +142,10 @@ export function MovieCard({ movie, compact = false, progress }: MovieCardProps) 
         onClick={() => toggleWatchlist(movie)}
         aria-label={saved ? "Remove from My List" : "Add to My List"}
         title={saved ? "Remove from My List" : "Add to My List"}
-        className={`absolute top-3 right-3 z-10 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border text-sm font-medium backdrop-blur-md transition ${
+        className={`absolute top-3 right-3 z-10 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border text-sm font-medium transition ${
           saved
             ? "border-white bg-white text-zinc-950"
-            : "border-white/25 bg-black/55 text-white hover:border-white/60"
+            : "border-white/25 bg-black/75 text-white hover:border-white/60"
         }`}
       >
         {saved ? "✓" : "+"}

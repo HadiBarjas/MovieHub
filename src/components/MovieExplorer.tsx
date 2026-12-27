@@ -110,7 +110,7 @@ export function MovieExplorer({ initialMovies, heroFeatured }: MovieExplorerProp
     >
       {/* Upper Section: Full-Bleed Hero when browsing, compact Top Bar when searching */}
       <section
-        className={`relative z-30 w-full shrink-0 ${
+        className={`hero-section relative z-30 w-full shrink-0 ${
           isSearching ? "border-b border-white/10 pb-5" : "h-[52vh] min-h-[380px] lg:h-auto lg:flex-1"
         }`}
       >
@@ -119,7 +119,7 @@ export function MovieExplorer({ initialMovies, heroFeatured }: MovieExplorerProp
             maskImage: "linear-gradient(to bottom, black 68%, transparent 100%)",
             WebkitMaskImage: "linear-gradient(to bottom, black 68%, transparent 100%)",
           }}
-          className="pointer-events-none absolute inset-0 overflow-hidden"
+          className="hero-backdrop-frame pointer-events-none absolute inset-0 overflow-hidden"
         >
         {!isSearching && prevBackdrop && prevHero && prevHero.id !== activeHero?.id && (
           <div
