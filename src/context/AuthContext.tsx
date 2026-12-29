@@ -15,10 +15,6 @@ export interface AuthUser {
   email: string;
 }
 
-interface StoredAccount extends AuthUser {
-  password: string;
-}
-
 interface AuthResult {
   ok: boolean;
   error?: string;
@@ -33,18 +29,8 @@ interface AuthContextValue {
 }
 
 const SESSION_KEY = "moviehub_auth_user";
-const ACCOUNTS_KEY = "moviehub_auth_accounts";
 
 const AuthContext = createContext<AuthContextValue | null>(null);
-
-function readAccounts(): StoredAccount[] {
-  try {
-    const raw = localStorage.getItem(ACCOUNTS_KEY);
-    return raw ? (JSON.parse(raw) as StoredAccount[]) : [];
-  } catch {
-    return [];
-  }
-}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -78,23 +64,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(
     (identifier: string, password: string): AuthResult => {
-      const normalized = identifier.trim().toLowerCase();
-      if (!normalized || !password) {
-        return { ok: false, error: "Please enter your username or email and password." };
+      const clean = identifier.trim();
+      if (!clean || !password) {
+        return { ok: false, error: "Please enter your email or username and password." };
       }
 
-      const accounts = readAccounts();
-      const match = accounts.find(
-        (acc) => acc.email === normalized || acc.name.toLowerCase() === normalized,
-      );
-      if (!match) {
-        return { ok: false, error: "No account found. Sign up first." };
-      }
-      if (match.password !== password) {
-        return { ok: false, error: "Incorrect password." };
-      }
-
-      persistSession({ name: match.name, email: match.email });
+      const displayName = clean.includes("@") ? clean.split("@")[0] : clean;
+      persistSession({ name: displayName, email: clean.toLowerCase() });
       return { ok: true };
     },
     [persistSession],
@@ -105,7 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const cleanName = name.trim();
       const normalized = email.trim().toLowerCase();
       if (!cleanName) {
-        return { ok: false, error: "Please enter a username." };
+        return { ok: false, error: "Please enter your name." };
       }
       if (!/^[^\s@]+@gmail\.com$/.test(normalized)) {
         return { ok: false, error: "Email must end with @gmail.com." };
@@ -115,25 +91,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           ok: false,
           error: "Password must be at least 8 characters.",
         };
-      }
-
-      const accounts = readAccounts();
-      if (accounts.some((acc) => acc.email === normalized)) {
-        return { ok: false, error: "An account with this email already exists." };
-      }
-      if (accounts.some((acc) => acc.name.toLowerCase() === cleanName.toLowerCase())) {
-        return { ok: false, error: "This username is already taken." };
-      }
-
-      const newAccount: StoredAccount = {
-        name: cleanName,
-        email: normalized,
-        password,
-      };
-      try {
-        localStorage.setItem(ACCOUNTS_KEY, JSON.stringify([...accounts, newAccount]));
-      } catch {
-        return { ok: false, error: "Could not save account in browser storage." };
       }
 
       persistSession({ name: cleanName, email: normalized });
@@ -154,10 +111,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-export function useAuth(): AuthContextValue {
+export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) {
-    throw new Error("useAuth must be used inside AuthProvider");
+    throw new Error("useAuth must be used within AuthProvider");
   }
   return ctx;
 }
