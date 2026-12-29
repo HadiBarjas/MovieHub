@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { SearchDropdownSkeleton } from "@/components/Skeletons";
 import type { Movie } from "@/types/movie";
 
 interface SearchDropdownProps {
@@ -55,7 +56,7 @@ export function SearchDropdown({
   return (
     <div className="absolute top-full right-0 left-0 z-[120] mt-2 overflow-hidden rounded-2xl border border-white/10 bg-[#0b0c10]/95 shadow-2xl backdrop-blur-xl">
       {loading ? (
-        <div className="px-4 py-3 text-xs text-zinc-400">Searching...</div>
+        <SearchDropdownSkeleton />
       ) : results.length === 0 ? (
         <div className="px-4 py-3 text-xs text-zinc-400">No matches found</div>
       ) : (

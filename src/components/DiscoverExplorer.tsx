@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { MovieCard } from "@/components/MovieCard";
+import { MovieGridSkeleton } from "@/components/Skeletons";
 import type { DiscoverCategory, Genre, Movie } from "@/types/movie";
 
 const LIST_TABS: { id: DiscoverCategory; label: string }[] = [
@@ -163,14 +164,7 @@ export function DiscoverExplorer({ initialMovies, genres }: DiscoverExplorerProp
         </div>
 
         {isLoading ? (
-          <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
-            {Array.from({ length: 8 }).map((_, idx) => (
-              <div
-                key={idx}
-                className="glass-card aspect-[2/3] animate-pulse rounded-2xl"
-              />
-            ))}
-          </div>
+          <MovieGridSkeleton count={8} />
         ) : movies.length === 0 ? (
           <div className="glass-card rounded-2xl p-12 text-center text-sm text-zinc-400">
             No movies found for this genre.

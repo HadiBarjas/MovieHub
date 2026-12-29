@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { MovieCard } from "@/components/MovieCard";
 import { SearchBar } from "@/components/SearchBar";
+import { MovieGridSkeleton } from "@/components/Skeletons";
 import { useWatchlist } from "@/context/WatchlistContext";
 import type { Genre, Movie } from "@/types/movie";
 
@@ -236,15 +237,8 @@ export function MovieExplorer({ initialMovies, heroFeatured }: MovieExplorerProp
           className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-[radial-gradient(ellipse_60%_70%_at_50%_100%,rgba(var(--accent-rgb),0.16),transparent_70%)]"
         />
         {isLoading ? (
-          <div className="relative z-10 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
-            {Array.from({ length: 8 }).map((_, idx) => (
-              <div
-                key={idx}
-                className={`glass-card animate-pulse rounded-2xl ${
-                  isSearching ? "aspect-[2/3]" : "h-32 sm:h-36"
-                }`}
-              />
-            ))}
+          <div className="relative z-10">
+            <MovieGridSkeleton count={8} compact={!isSearching} />
           </div>
         ) : isSearching ? (
           <section className="relative z-10 flex flex-1 flex-col gap-5">

@@ -60,6 +60,7 @@ interface MovieCardProps {
 export function MovieCard({ movie, compact = false, progress }: MovieCardProps) {
   const { isSaved, toggleWatchlist } = useWatchlist();
   const [accentRgb, setAccentRgb] = useState<string | null>(null);
+  const [imageLoaded, setImageLoaded] = useState(false);
   const saved = isSaved(movie.id);
   const year = movie.release_date ? movie.release_date.slice(0, 4) : "TBA";
   const detailHref =
@@ -76,13 +77,20 @@ export function MovieCard({ movie, compact = false, progress }: MovieCardProps) 
       <article className="group relative h-full overflow-hidden rounded-2xl bg-zinc-900 shadow-lg shadow-black/40">
         <Link href={detailHref} className="relative block h-full w-full">
           {posterUrl ? (
-            <Image
-              src={posterUrl}
-              alt={movie.title}
-              fill
-              sizes="25vw"
-              className="object-cover object-[50%_22%]"
-            />
+            <>
+              {!imageLoaded && <div className="skeleton-box absolute inset-0 rounded-none" />}
+              <Image
+                src={posterUrl}
+                alt={movie.title}
+                fill
+                sizes="25vw"
+                className={`object-cover object-[50%_22%] transition-opacity duration-300 ${
+                  imageLoaded ? "opacity-100" : "opacity-0"
+                }`}
+                onLoad={() => setImageLoaded(true)}
+                onError={() => setImageLoaded(true)}
+              />
+            </>
           ) : (
             <div className="flex h-full items-center justify-center text-xs text-zinc-500">
               {movie.title}
@@ -115,17 +123,24 @@ export function MovieCard({ movie, compact = false, progress }: MovieCardProps) 
     >
       <Link href={detailHref} className="relative aspect-[2/3] w-full shrink-0 overflow-hidden bg-zinc-900">
         {posterUrl ? (
-          <Image
-            src={posterUrl}
-            alt={movie.title}
-            fill
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            className="object-cover"
-            onLoad={(e) => {
-              const rgb = extractDominantRgb(e.currentTarget);
-              if (rgb) setAccentRgb(rgb);
-            }}
-          />
+          <>
+            {!imageLoaded && <div className="skeleton-box absolute inset-0 rounded-none" />}
+            <Image
+              src={posterUrl}
+              alt={movie.title}
+              fill
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              className={`object-cover transition-opacity duration-300 ${
+                imageLoaded ? "opacity-100" : "opacity-0"
+              }`}
+              onLoad={(e) => {
+                setImageLoaded(true);
+                const rgb = extractDominantRgb(e.currentTarget);
+                if (rgb) setAccentRgb(rgb);
+              }}
+              onError={() => setImageLoaded(true)}
+            />
+          </>
         ) : (
           <div className="flex h-full items-center justify-center text-xs text-zinc-500">
             No Poster
