@@ -34,6 +34,7 @@ export function MovieExplorer({ initialMovies, heroFeatured }: MovieExplorerProp
   }, [urlQuery]);
   const [heroIndex, setHeroIndex] = useState(0);
   const [prevIndex, setPrevIndex] = useState<number | null>(null);
+  const [loadedHeroId, setLoadedHeroId] = useState<number | null>(null);
 
   const heroMovies = heroFeatured.slice(0, 5);
   const activeHero = heroMovies[heroIndex] ?? heroFeatured[0] ?? initialMovies[0];
@@ -90,7 +91,7 @@ export function MovieExplorer({ initialMovies, heroFeatured }: MovieExplorerProp
     movie?.backdrop_path
       ? movie.backdrop_path.startsWith("http")
         ? movie.backdrop_path
-        : `https://image.tmdb.org/t/p/original${movie.backdrop_path}`
+        : `https://image.tmdb.org/t/p/w1280${movie.backdrop_path}`
       : null;
 
   const heroBackdrop = getBackdropUrl(activeHero);
@@ -139,13 +140,20 @@ export function MovieExplorer({ initialMovies, heroFeatured }: MovieExplorerProp
             key={`active-${activeHero.id}`}
             className="hero-slide-in absolute inset-0 overflow-hidden"
           >
+            {loadedHeroId !== activeHero.id && (
+              <div className="skeleton-box absolute inset-0 rounded-none" />
+            )}
             <Image
               src={heroBackdrop}
-              alt={activeHero.title}
+              alt=""
               fill
               priority
               sizes="100vw"
-              className="object-cover object-top"
+              className={`object-cover object-top transition-opacity duration-300 ${
+                loadedHeroId === activeHero.id ? "opacity-100" : "opacity-0"
+              }`}
+              onLoad={() => setLoadedHeroId(activeHero.id)}
+              onError={() => setLoadedHeroId(activeHero.id)}
             />
           </div>
         )}

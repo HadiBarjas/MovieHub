@@ -30,7 +30,7 @@ export default async function MovieDetailPage({ params, searchParams }: MoviePag
   const backdropUrl = movie.backdrop_path
     ? movie.backdrop_path.startsWith("http")
       ? movie.backdrop_path
-      : `https://image.tmdb.org/t/p/original${movie.backdrop_path}`
+      : `https://image.tmdb.org/t/p/w1280${movie.backdrop_path}`
     : null;
   const posterUrl = movie.poster_path
     ? movie.poster_path.startsWith("http")
