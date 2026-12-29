@@ -2,10 +2,41 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { useAuth } from "@/context/AuthContext";
 
 type AuthMode = "login" | "signup";
+
+/** Rounded pill input with center-outward tapered focus arcs. */
+function PillInput({
+  type = "text",
+  value,
+  onChange,
+  placeholder,
+  className = "",
+  rightSlot,
+}: {
+  type?: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  className?: string;
+  rightSlot?: ReactNode;
+}) {
+  return (
+    <div className="login-pill-wrap relative">
+      <input
+        type={type}
+        autoComplete="off"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className={`login-pill-input w-full rounded-full px-5 py-3 text-sm outline-none ${className}`}
+      />
+      {rightSlot}
+    </div>
+  );
+}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -56,7 +87,6 @@ export default function LoginPage() {
 
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#050509] px-4 py-10">
-      {/* Subtle Violet Ambient Glow (no harsh top colors) */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute top-1/2 left-1/2 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#8b5cf6]/14 blur-[140px]"
@@ -96,90 +126,66 @@ export default function LoginPage() {
         >
           {mode === "signup" && (
             <>
-              <div className="login-pill-wrap">
-                <input
-                  type="text"
-                  autoComplete="off"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Enter username"
-                  className="login-pill-input w-full rounded-full px-5 py-3 text-sm outline-none"
-                />
-              </div>
+              <PillInput
+                value={username}
+                onChange={setUsername}
+                placeholder="Enter username"
+              />
               <div className="grid grid-cols-2 gap-3">
-                <div className="login-pill-wrap">
-                  <input
-                    type="text"
-                    autoComplete="off"
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
-                    placeholder="First name"
-                    className="login-pill-input w-full rounded-full px-5 py-3 text-sm outline-none"
-                  />
-                </div>
-                <div className="login-pill-wrap">
-                  <input
-                    type="text"
-                    autoComplete="off"
-                    value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
-                    placeholder="Last name"
-                    className="login-pill-input w-full rounded-full px-5 py-3 text-sm outline-none"
-                  />
-                </div>
-              </div>
-              <div className="login-pill-wrap">
-                <input
-                  type="tel"
-                  autoComplete="off"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="Phone number"
-                  className="login-pill-input w-full rounded-full px-5 py-3 text-sm outline-none"
+                <PillInput
+                  value={firstName}
+                  onChange={setFirstName}
+                  placeholder="First name"
+                />
+                <PillInput
+                  value={lastName}
+                  onChange={setLastName}
+                  placeholder="Last name"
                 />
               </div>
+              <PillInput
+                type="tel"
+                value={phone}
+                onChange={setPhone}
+                placeholder="Phone number"
+              />
             </>
           )}
 
-          <div className="login-pill-wrap">
-            <input
-              type={mode === "login" ? "text" : "email"}
-              autoComplete="off"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder={mode === "login" ? "Email or username" : "Enter email"}
-              className="login-pill-input w-full rounded-full px-5 py-3 text-sm outline-none"
-            />
-          </div>
+          <PillInput
+            type={mode === "login" ? "text" : "email"}
+            value={email}
+            onChange={setEmail}
+            placeholder={mode === "login" ? "Email or username" : "Enter email"}
+          />
 
-          <div className="login-pill-wrap relative">
-            <input
-              type={showPassword ? "text" : "password"}
-              autoComplete="off"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter password"
-              className="login-pill-input w-full rounded-full py-3 pr-11 pl-5 text-sm outline-none"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((p) => !p)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute top-1/2 right-4 -translate-y-1/2 cursor-pointer text-zinc-400 transition hover:text-white"
-            >
-              {showPassword ? (
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
-                  <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-6.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-3.17 4.53M1 1l22 22" />
-                  <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
-                </svg>
-              ) : (
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
-                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z" />
-                  <circle cx="12" cy="12" r="3" />
-                </svg>
-              )}
-            </button>
-          </div>
+          <PillInput
+            type={showPassword ? "text" : "password"}
+            value={password}
+            onChange={setPassword}
+            placeholder="Enter password"
+            className="pr-11"
+            rightSlot={
+              <button
+                type="button"
+                onClick={() => setShowPassword((p) => !p)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute top-1/2 right-4 -translate-y-1/2 cursor-pointer text-zinc-400 transition hover:text-white"
+              >
+                {showPassword ? (
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
+                    <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-6.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-3.17 4.53M1 1l22 22" />
+                    <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                )}
+              </button>
+            }
+          />
 
           {error && (
             <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-center text-xs text-rose-300">
