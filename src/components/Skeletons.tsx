@@ -1,9 +1,5 @@
 /** Reusable theme-aware skeleton placeholders matching MovieHub layouts. */
 
-export function Skeleton({ className = "" }: { className?: string }) {
-  return <div className={`skeleton-box rounded-xl ${className}`} />;
-}
-
 export function MovieCardSkeleton({ compact = false }: { compact?: boolean }) {
   if (compact) {
     return <div className="skeleton-box h-32 rounded-2xl sm:h-36" />;

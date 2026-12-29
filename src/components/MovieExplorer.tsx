@@ -63,10 +63,7 @@ export function MovieExplorer({ initialMovies, heroFeatured }: MovieExplorerProp
       window.history.replaceState(null, "", targetUrl);
     }
 
-    if (!trimmed) {
-      setMovies(initialMovies);
-      return;
-    }
+    if (!trimmed) return;
 
     let cancelled = false;
     const loadResults = async () => {
@@ -99,7 +96,8 @@ export function MovieExplorer({ initialMovies, heroFeatured }: MovieExplorerProp
   const heroBackdrop = getBackdropUrl(activeHero);
   const prevBackdrop = getBackdropUrl(prevHero);
 
-  const continueMovies = movies.slice(0, 4);
+  const displayedMovies = submittedQuery.trim() ? movies : initialMovies;
+  const continueMovies = displayedMovies.slice(0, 4);
 
   const isSearching = Boolean(submittedQuery.trim());
 
@@ -247,16 +245,16 @@ export function MovieExplorer({ initialMovies, heroFeatured }: MovieExplorerProp
                 Results for &ldquo;{submittedQuery.trim()}&rdquo;
               </h2>
               <span className="text-sm font-medium text-zinc-400">
-                ({movies.length} found)
+                ({displayedMovies.length} found)
               </span>
             </div>
-            {movies.length === 0 ? (
+            {displayedMovies.length === 0 ? (
               <div className="glass-card rounded-2xl p-12 text-center text-sm text-zinc-400">
                 No results found. Try another movie or series title.
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
-                {movies.map((movie) => (
+                {displayedMovies.map((movie) => (
                   <MovieCard key={movie.id} movie={movie} />
                 ))}
               </div>

@@ -26,10 +26,7 @@ export function SearchDropdown({
   const trimmed = query.trim();
 
   useEffect(() => {
-    if (!trimmed) {
-      setResults([]);
-      return;
-    }
+    if (!trimmed) return;
 
     let cancelled = false;
     const timer = setTimeout(async () => {
