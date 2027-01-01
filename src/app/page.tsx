@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { MovieExplorer } from "@/components/MovieExplorer";
 import { getDiscoverMovies, HERO_FEATURED, POPULAR_GENRES } from "@/lib/tmdb";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export default async function HomePage() {
   const { movies, isDemo } = await getDiscoverMovies();

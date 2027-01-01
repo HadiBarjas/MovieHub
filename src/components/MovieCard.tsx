@@ -75,7 +75,7 @@ export function MovieCard({ movie, compact = false, progress }: MovieCardProps) 
   if (compact) {
     return (
       <article className="group relative h-full overflow-hidden rounded-2xl bg-zinc-900 shadow-lg shadow-black/40">
-        <Link href={detailHref} className="relative block h-full w-full">
+        <Link href={detailHref} prefetch={false} className="relative block h-full w-full">
           {posterUrl ? (
             <>
               {!imageLoaded && <div className="skeleton-box absolute inset-0 rounded-none" />}
@@ -121,7 +121,7 @@ export function MovieCard({ movie, compact = false, progress }: MovieCardProps) 
       style={cardStyle}
       className="glass-card movie-card-dynamic group relative flex flex-col overflow-hidden rounded-2xl transition duration-200"
     >
-      <Link href={detailHref} className="relative aspect-[2/3] w-full shrink-0 overflow-hidden bg-zinc-900">
+      <Link href={detailHref} prefetch={false} className="relative aspect-[2/3] w-full shrink-0 overflow-hidden bg-zinc-900">
         {posterUrl ? (
           <>
             {!imageLoaded && <div className="skeleton-box absolute inset-0 rounded-none" />}
@@ -166,7 +166,7 @@ export function MovieCard({ movie, compact = false, progress }: MovieCardProps) 
         {saved ? "✓" : "+"}
       </button>
 
-      <Link href={detailHref} className="flex flex-1 flex-col justify-between p-4">
+      <Link href={detailHref} prefetch={false} className="flex flex-1 flex-col justify-between p-4">
         <div className="space-y-1">
           <h3 className="movie-card-title line-clamp-1 text-base font-semibold text-white transition">
             {movie.title}
